@@ -86,14 +86,34 @@ GitHub rejects files over 100 MB. Ship them in the release assets only.
 
 ## Release checklist
 
-1. Update the version in `src/Spektor/Spektor.csproj` (`<Version>`), `CHANGELOG.md`, and the
-   `!define VERSION` defaults in `installer\setup.nsi` and `installer\portable.nsi`.
+1. Bump the version: `src/Spektor/Spektor.csproj` (`<Version>`), `src/Spektor/app.manifest`,
+   the `!define VERSION` and `!define VERSION4` defaults in `installer\setup.nsi` and
+   `installer\portable.nsi`, the file names in the `README.md` download table, the version line
+   in `docs/MANUAL.md`, and add the new `CHANGELOG.md` section (see Changelog format below).
 2. Run the build and the full checks with real ffmpeg and mpv (see below).
 3. Run `scripts\build-release.ps1 -Version <version>`.
 4. Test the setup exe, the portable exe and the zip on a clean Windows account or a fresh PC.
 5. Commit, tag `v<version>`, create a GitHub release and attach the files from `dist\`.
 6. If you update `mpv.exe` or `yt-dlp.exe`, update the versions listed in
    `THIRD-PARTY-NOTICES.md` and `CHANGELOG.md`.
+
+## Changelog format
+
+New `CHANGELOG.md` sections use bold section titles (`### **Highlights**`, `### **Fixes**`), bullets
+that start with `·` and a tab, a bold lead phrase in each bullet, and one empty line between
+bullets. Example:
+
+````markdown
+### **Highlights**
+
+·	**Native Windows video player built on C# / WPF and mpv. No Electron, WebView2 or browser engine.**
+
+### **Fixes**
+
+·	**Hover frame preview popup now opens centered on the pointer.** It is placed from explicit
+screen coordinates, so Windows display scaling and the handedness (menu alignment) setting do
+not move it.
+````
 
 ## Project layout
 
