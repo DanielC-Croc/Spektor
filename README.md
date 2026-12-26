@@ -42,11 +42,40 @@ needed for playback or links.
 
 **Requirements**: Windows 10 or 11, 64-bit.
 
-### Optional tools (not included)
+### Optional but recommended: ffmpeg and ffprobe
 
-- **`ffmpeg.exe` and `ffprobe.exe`**: needed for Export, clip export, hover frame previews,
-  storyboard, WebP image export and Library thumbnails. Put them in the `bin` folder, set their paths
-  in Settings, or install them on PATH.
+`ffmpeg.exe` and `ffprobe.exe` are not bundled, but many features depend on them: Export, Editor Mode
+clip export, hover frame previews, storyboard, WebP image export and Library thumbnails. Without them,
+Export and clip export do not work.
+
+Spektor looks for them in this order: the path in Settings, the `bin` folder next to `Spektor.exe`,
+then a folder on the Windows `PATH`.
+
+**Option 1: winget (easiest)**
+
+Open a terminal and run:
+
+```
+winget install -e --id Gyan.FFmpeg
+```
+
+This installs both tools and adds them to `PATH`. Restart Spektor after the install.
+
+**Option 2: manual download**
+
+1. Download a Windows build: `ffmpeg-release-essentials.zip` from [gyan.dev](https://www.gyan.dev/ffmpeg/builds/),
+   or a `win64-gpl` build from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds/releases).
+2. Extract the zip.
+3. Copy `ffmpeg.exe` and `ffprobe.exe` from the build's `bin` folder into Spektor's `bin` folder (next
+   to `Spektor.exe`). For the setup install, that is `%LOCALAPPDATA%\Programs\Spektor\bin`. For the
+   portable and zip downloads, it is the `bin` folder in the folder where `Spektor.exe` sits.
+4. Start Spektor.
+
+You can also keep the two files anywhere and set their paths in Settings, under **Media tool paths**
+(fields `ffmpeg.exe (converter, previews)` and `ffprobe.exe (converter)`).
+
+### Other optional tools (not included)
+
 - **Speech captions**: `whisper-server.exe` from whisper.cpp and a speech model (about 574 MB,
   downloaded in Settings).
 - **OpenSubtitles API key**: for OpenSubtitles search.

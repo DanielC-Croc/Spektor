@@ -863,7 +863,8 @@ Other saved files: `%LOCALAPPDATA%\Spektor\state.json` (resume, recent items, pe
   actually uses (for example `d3d11va` on AMD Radeon GPUs, or `software` when no hardware path applies).
 - Spektor runs one window per Windows user session. A second launch hands its arguments to the open
   window and exits; it does not open a second window.
-- Export and Library thumbnails need `ffmpeg.exe` and `ffprobe.exe`, which are not bundled. Export uses
+- Export and Library thumbnails need `ffmpeg.exe` and `ffprobe.exe`, which are not bundled (install
+  steps are in `README.md`). Export uses
   software encoders only, so exports are slower than hardware-accelerated tools. VP9/WebM and AV1 encodes are
   slower than H.264. Without ffmpeg, Library thumbnails use the Windows shell (some file types may show none),
   and the export size estimate reads the media through `mpv.exe` instead of `ffprobe.exe`.
