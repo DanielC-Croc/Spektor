@@ -31,6 +31,7 @@ Copy-Item README.md, LICENSE, THIRD-PARTY-NOTICES.md, CHANGELOG.md $publishDir
 Copy-Item -Recurse licenses (Join-Path $publishDir "licenses")
 New-Item -ItemType Directory -Force (Join-Path $publishDir "docs") | Out-Null
 Copy-Item docs\MANUAL.md, docs\DEVELOPING.md (Join-Path $publishDir "docs")
+Copy-Item -Recurse docs\screenshots (Join-Path $publishDir "docs\screenshots")
 
 New-Item -ItemType Directory -Force $distDir | Out-Null
 $zip = Join-Path $distDir "Spektor-$Version-win-x64.zip"

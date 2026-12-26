@@ -59,8 +59,8 @@ dotnet publish src/Spektor/Spektor.csproj -c Release -r win-x64 --self-contained
 `scripts\build-release.ps1` does the whole release packaging:
 
 1. Publishes a self-contained `win-x64` build (no .NET install needed on the target PC) into
-   `publish\package`, with `README.md`, `CHANGELOG.md`, `LICENSE`, `THIRD-PARTY-NOTICES.md` and
-   `licenses\`.
+   `publish\package`, with `README.md`, `CHANGELOG.md`, `LICENSE`, `THIRD-PARTY-NOTICES.md`,
+   `licenses\`, `docs\` and `docs\screenshots\`.
 2. Makes `dist\Spektor-<version>-win-x64.zip` from that folder.
 3. Compiles `installer\setup.nsi` and `installer\portable.nsi` with NSIS into
    `dist\Spektor-<version>_setup.exe` and `dist\Spektor-<version>_portable.exe`.
@@ -104,9 +104,10 @@ Directory.Build.props            C# 12, nullable, implicit usings, deterministic
 LICENSE                          MIT license for Spektor's own code
 THIRD-PARTY-NOTICES.md           mpv (GPLv2+), yt-dlp (Unlicense), .NET runtime, optional tools
 CHANGELOG.md
-README.md                        Short landing page
+README.md                        Short landing page with screenshots
 docs/MANUAL.md                   Full user manual
 docs/DEVELOPING.md               This file
+docs/screenshots/                README screenshots (main.png, editor.png, export.png)
 docs/superpowers/                Internal design notes (ignored by git)
 .github/workflows/build.yml      CI: Release build and default checks on windows-latest
 installer/setup.nsi              NSIS per-user installer script

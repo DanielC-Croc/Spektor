@@ -4,9 +4,9 @@ A lightweight native Windows video player with an editor, image viewer and conve
 Spektor is a C# / WPF (.NET 8) desktop app. Playback runs in `mpv.exe`; streaming links are resolved
 with `yt-dlp.exe`. There is no Electron, WebView2 or browser engine.
 
-<!-- Screenshots: add them here before publishing, for example
 <p align="center"><img src="docs/screenshots/main.png" width="820" alt="Spektor main window"></p>
--->
+<p align="center"><img src="docs/screenshots/editor.png" width="820" alt="Spektor Editor Mode"></p>
+<p align="center"><img src="docs/screenshots/export.png" width="300" alt="Spektor Export window"></p>
 
 ## Features
 
