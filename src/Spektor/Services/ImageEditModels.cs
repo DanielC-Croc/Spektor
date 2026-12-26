@@ -33,7 +33,7 @@ public enum ImageEditTool
 
 public static class ImageEditColors
 {
-    public const string DefaultAnnotation = "#FF9B4F";
+    public const string DefaultAnnotation = "#BA98FF";
     public const string DefaultWatermark = "#F4F1EA";
     public const string DefaultText = "#F4F1EA";
 
@@ -67,7 +67,7 @@ public static class ImageEditColors
     public static bool TryParse(string? value, out byte r, out byte g, out byte b)
     {
         r = g = b = 0;
-        var hex = NormalizeHex(value, "#FF9B4F");
+        var hex = NormalizeHex(value, "#BA98FF");
         if (hex.Length != 7)
         {
             return false;

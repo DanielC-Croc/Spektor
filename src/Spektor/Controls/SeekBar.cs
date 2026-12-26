@@ -19,7 +19,7 @@ public sealed class SeekBarEventArgs : EventArgs
 
 /// <summary>
 /// A custom-drawn seek bar. It paints the whole rail, the buffered-ahead range in cool grey,
-/// the played range in signal orange, and a warm thumb. Drag preview is local; a seek commits on release.
+/// the played range in the purple signal color, and a warm thumb. Drag preview is local; a seek commits on release.
 /// </summary>
 public sealed class SeekBar : FrameworkElement
 {
@@ -32,9 +32,9 @@ public sealed class SeekBar : FrameworkElement
     private static readonly SolidColorBrush RailBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x25, 0x2A, 0x33)));
     private static readonly SolidColorBrush RailInactiveBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x1B, 0x1F, 0x26)));
     private static readonly SolidColorBrush BufferedBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x48, 0x52, 0x62)));
-    private static SolidColorBrush PlayedBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xFF, 0x7A, 0x18)));
+    private static SolidColorBrush PlayedBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xA7, 0x7B, 0xFF)));
     private static readonly SolidColorBrush ThumbBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xF4, 0xF1, 0xEA)));
-    private static SolidColorBrush SignalBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xFF, 0x7A, 0x18)));
+    private static SolidColorBrush SignalBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xA7, 0x7B, 0xFF)));
 
     /// <summary>Recolors the progress fill, thumb ring and loop range to the global accent color.</summary>
     public void ApplyAccent(Color accent)
@@ -227,7 +227,7 @@ public sealed class SeekBar : FrameworkElement
             }
         }
 
-        // Played range in signal orange.
+        // Played range in the signal color.
         var playedWidth = railWidth * (current / maximum);
         if (playedWidth > 0.5)
         {

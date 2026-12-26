@@ -17,7 +17,7 @@ public sealed class SubtitleLane : FrameworkElement
     private static readonly SolidColorBrush RailBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x25, 0x2A, 0x33)));
     private static readonly SolidColorBrush CueBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x4A, 0x57, 0x6A)));
     private static readonly SolidColorBrush CueDraggingBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x6C, 0x7A, 0x8E)));
-    private static readonly SolidColorBrush SignalLightBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xFF, 0xA3, 0x5C)));
+    private static readonly SolidColorBrush SignalLightBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xBA, 0x98, 0xFF)));
     private static readonly SolidColorBrush LabelBackBrush = Freeze(new SolidColorBrush(Color.FromArgb(0xEE, 0x10, 0x12, 0x16)));
     private static readonly Typeface LabelTypeface = new(new FontFamily("Consolas, Cascadia Mono"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
 

@@ -1082,7 +1082,7 @@ internal static partial class Program
         Equal(79, VideoConverter.TextFontPixels(TextSizeOption.Large, 720), "large text height");
         Equal(12, VideoConverter.TextFontPixels(TextSizeOption.Small, 100), "text has a minimum readable size");
         Equal("F4F1EA", LayerTextColors.Hex("Paper"), "paper text color hex");
-        Equal("FF9B4F", LayerTextColors.Hex("Signal"), "signal text color hex");
+        Equal("BA98FF", LayerTextColors.Hex("Signal"), "signal text color hex");
         Equal("101216", LayerTextColors.Hex("Ink"), "ink text color hex");
         Equal("F4F1EA", LayerTextColors.Hex(null), "unknown color falls back to paper");
     }
@@ -1101,7 +1101,7 @@ internal static partial class Program
         settings.EditorSidebarWidth = 10;
         settings.EditorTimelineHeight = 9000;
         settings.Normalize();
-        Equal(ThemeAccent.DefaultHex, settings.AccentColor, "bad accent falls back to signal orange");
+        Equal(ThemeAccent.DefaultHex, settings.AccentColor, "bad accent falls back to the default purple");
         Equal(120, settings.EditorNewClipSeconds, "new clip window clamps high");
         Equal(240.0, settings.EditorSidebarWidth, "editor sidebar width clamps low");
         Equal(460.0, settings.EditorTimelineHeight, "editor timeline height clamps high");
@@ -1111,7 +1111,8 @@ internal static partial class Program
         Equal("#12AB34", ThemeAccent.ToHex(ThemeAccent.Parse("12ab34")), "accent parser accepts bare hex");
         Equal(ThemeAccent.Default, ThemeAccent.Parse("bad"), "accent parser falls back");
         var light = ThemeAccent.Lighten(ThemeAccent.Default, 0.25);
-        Check(light.R >= ThemeAccent.Default.R && light.G > ThemeAccent.Default.G && light.B > ThemeAccent.Default.B, "lighten brightens the channels without washing out the full channel");
+        Check(light.R >= ThemeAccent.Default.R && light.G >= ThemeAccent.Default.G && light.B >= ThemeAccent.Default.B
+            && (light.R > ThemeAccent.Default.R || light.G > ThemeAccent.Default.G || light.B > ThemeAccent.Default.B), "lighten brightens channels without darkening any (a maxed channel stays at max)");
         Check(ThemeAccent.Darken(ThemeAccent.Default, 0.25).R < ThemeAccent.Default.R, "darken dims every channel");
 
         // New clip: a clip centered on the playhead, window on each side.

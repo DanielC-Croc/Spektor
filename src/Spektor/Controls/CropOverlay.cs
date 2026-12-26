@@ -8,12 +8,12 @@ namespace Spektor.Controls;
 
 /// <summary>
 /// Interactive crop box drawn over the video in a transparent popup. Shows a dimmed outside area,
-/// an orange border, eight handles and rule-of-thirds lines. Pointer positions map to source pixels.
+/// a purple border, eight handles and rule-of-thirds lines. Pointer positions map to source pixels.
 /// </summary>
 public sealed class CropOverlay : FrameworkElement
 {
     private static readonly SolidColorBrush DimBrush = Freeze(new SolidColorBrush(Color.FromArgb(0x99, 0x00, 0x00, 0x00)));
-    private static SolidColorBrush SignalBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xFF, 0x7A, 0x18)));
+    private static SolidColorBrush SignalBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xA7, 0x7B, 0xFF)));
     private static readonly SolidColorBrush PaperBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xF4, 0xF1, 0xEA)));
     private static readonly SolidColorBrush InkBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x10, 0x12, 0x16)));
     private static Pen BorderPen = FreezePen(new Pen(SignalBrush, 1.6));

@@ -1,7 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Palette: bitumen blacks, warm paper text, and one VLC-orange signal. -->
+    <!-- Palette: bitumen blacks, warm paper text, and one purple signal. -->
     <Color x:Key="ObsidianColor">#08090B</Color>
     <Color x:Key="CarbonColor">#111317</Color>
     <Color x:Key="GraphiteColor">#171A20</Color>
@@ -10,9 +10,9 @@
     <Color x:Key="AshColor">#8D96A3</Color>
     <Color x:Key="FogColor">#B9C0CB</Color>
     <Color x:Key="PaperColor">#F4F1EA</Color>
-    <Color x:Key="SignalColor">#FF7A18</Color>
-    <Color x:Key="SignalLightColor">#FF9B4F</Color>
-    <Color x:Key="SignalDeepColor">#D45F09</Color>
+    <Color x:Key="SignalColor">#A77BFF</Color>
+    <Color x:Key="SignalLightColor">#BA98FF</Color>
+    <Color x:Key="SignalDeepColor">#8E69D9</Color>
     <Color x:Key="ErrorColor">#FF6B5E</Color>
 
     <SolidColorBrush x:Key="ObsidianBrush" Color="{StaticResource ObsidianColor}" />
@@ -27,13 +27,13 @@
     <SolidColorBrush x:Key="SignalLightBrush" Color="{StaticResource SignalLightColor}" />
     <SolidColorBrush x:Key="SignalDeepBrush" Color="{StaticResource SignalDeepColor}" />
     <SolidColorBrush x:Key="ErrorBrush" Color="{StaticResource ErrorColor}" />
-    <SolidColorBrush x:Key="SignalWashBrush" Color="#26FF7A18" />
-    <SolidColorBrush x:Key="SignalEdgeBrush" Color="#66FF7A18" />
-    <SolidColorBrush x:Key="SelectionWashBrush" Color="#38FF7A18" />
-    <SolidColorBrush x:Key="LaneSelectedBrush" Color="#26FF7A18" />
+    <SolidColorBrush x:Key="SignalWashBrush" Color="#26A77BFF" />
+    <SolidColorBrush x:Key="SignalEdgeBrush" Color="#66A77BFF" />
+    <SolidColorBrush x:Key="SelectionWashBrush" Color="#38A77BFF" />
+    <SolidColorBrush x:Key="LaneSelectedBrush" Color="#26A77BFF" />
     <SolidColorBrush x:Key="ErrorWashBrush" Color="#22FF6B5E" />
     <SolidColorBrush x:Key="ErrorEdgeBrush" Color="#66FF6B5E" />
-    <SolidColorBrush x:Key="InkBrush" Color="#1A0E04" />
+    <SolidColorBrush x:Key="InkBrush" Color="#140D06" />
     <SolidColorBrush x:Key="GlassBrush" Color="#E6111317" />
     <SolidColorBrush x:Key="TransparentBrush" Color="#00000000" />
 
@@ -51,9 +51,9 @@
                         <Pen Brush="#303743" Thickness="1.1" />
                     </GeometryDrawing.Pen>
                 </GeometryDrawing>
-                <GeometryDrawing Brush="#FF7A18" Geometry="M12,8.3 L22,15.5 L12,22.7 Z" />
+                <GeometryDrawing Brush="#A77BFF" Geometry="M12,8.3 L22,15.5 L12,22.7 Z" />
                 <GeometryDrawing Brush="#F4F1EA" Geometry="M9,26 H23 V28.3 H9 Z" />
-                <GeometryDrawing Brush="#FF7A18" Geometry="M9,26 H17.5 V28.3 H9 Z" />
+                <GeometryDrawing Brush="#A77BFF" Geometry="M9,26 H17.5 V28.3 H9 Z" />
             </DrawingGroup>
         </DrawingImage.Drawing>
     </DrawingImage>

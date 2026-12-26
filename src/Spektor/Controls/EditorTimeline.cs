@@ -102,7 +102,7 @@ public sealed class EditorTimeline : FrameworkElement
     private static readonly SolidColorBrush ChapterBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x7C, 0x87, 0x97)));
     private static readonly SolidColorBrush LabelBackBrush = Freeze(new SolidColorBrush(Color.FromArgb(0xEE, 0x10, 0x12, 0x16)));
 
-    // Layer type colors: video steel blue, audio mint, text sand. Muted so the orange signal stays strongest.
+    // Layer type colors: video steel blue, audio mint, text sand. Muted so the purple accent stays strongest.
     private static readonly SolidColorBrush VideoFillBrush = Freeze(new SolidColorBrush(Color.FromArgb(0x3A, 0x5B, 0x9B, 0xD5)));
     private static readonly SolidColorBrush VideoEdgeBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x7F, 0xAF, 0xE0)));
     private static readonly SolidColorBrush AudioFillBrush = Freeze(new SolidColorBrush(Color.FromArgb(0x3A, 0x45, 0xB5, 0x8A)));

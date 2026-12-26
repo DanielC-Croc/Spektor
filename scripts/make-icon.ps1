@@ -27,21 +27,21 @@ function New-SpektorPng([int]$size) {
     $edge = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(255, 47, 53, 62)), ([single]($size * 0.025))
     $g.DrawPath($edge, $path)
 
-    $orange = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 255, 122, 24))
+    $purple = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 167, 123, 255))
     $light = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 255, 243, 230))
 
-    # Play card: the orange signal.
+    # Play card: the purple signal.
     $pts = @(
         (New-Object System.Drawing.PointF ([single]($size * 0.34)), ([single]($size * 0.27))),
         (New-Object System.Drawing.PointF ([single]($size * 0.34)), ([single]($size * 0.61))),
         (New-Object System.Drawing.PointF ([single]($size * 0.63)), ([single]($size * 0.44)))
     )
-    $g.FillPolygon($orange, $pts)
+    $g.FillPolygon($purple, $pts)
 
     # Two buffered-track marks: the "quiet window" motif.
     $barH = [single]($size * 0.055)
     $g.FillRectangle($light, [single]($size * 0.30), [single]($size * 0.71), [single]($size * 0.40), $barH)
-    $g.FillRectangle($orange, [single]($size * 0.30), [single]($size * 0.71), [single]($size * 0.24), $barH)
+    $g.FillRectangle($purple, [single]($size * 0.30), [single]($size * 0.71), [single]($size * 0.24), $barH)
 
     $g.Dispose()
     $ms = New-Object System.IO.MemoryStream

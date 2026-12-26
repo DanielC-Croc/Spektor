@@ -257,7 +257,7 @@ until you export.
     .m3u…** writes the current queue to an `.m3u` file. Each row can **Play** (switch to that item) or
     **Remove**. The current item is highlighted.
     Drag rows to reorder them. Drop a clip or files anywhere in the playlist box (header, hint, rows or empty
-    space) to add them without stopping playback: over the rows an orange insertion line marks the spot,
+    space) to add them without stopping playback: over the rows a purple insertion line marks the spot,
     anywhere else appends to the end.
   - **Captures**: every video in the capture folder (`%USERPROFILE%\Videos\Captures`, or `Videos` when that
     folder is absent), newest first. The **Grid** and **List** buttons in the Captures header switch the
@@ -309,7 +309,7 @@ until you export.
   stays hidden there.
 - **Pin** (top right, before minimize): keeps the window on top of other windows. The same option is in
   Settings → **Window and keys**.
-- **Advanced** (the former **Headers** button; its orange dot shows when Referer or User-Agent is set) –
+- **Advanced** (the former **Headers** button; its purple dot shows when Referer or User-Agent is set) –
   expands a slim row with `Referer`, `User-Agent`, **Clear**, **Keep headers for next URL**, and
   **Details…**, plus a short explanation line. **Details…** opens the [Details window](#details-metadata) for
   the local photo or video that is open (links and pipe fallback show a toast that Details works with
@@ -360,7 +360,7 @@ A thin loaded-in-RAM bar above the seek bar, then the seek bar with playback pos
 cached ranges behind the thumb, a **Chapters** button (shown when the media has chapters),
 Play/Pause, Stop, frame-step buttons above the arrow skip
 buttons (with the skip seconds under each arrow), current / total time, Mute (redrawn speaker icon shared by
-the main and mini player), volume 0–300% (the number turns orange above 150%, where volume boost starts),
+the main and mini player), volume 0–300% (the number turns purple above 150%, where volume boost starts),
 Resolution (small label above; previews live on the playing
 video), Playback (small label above; shows `speed:fps` and opens live speed and frame rate controls),
 CC, Audio, Library, Export, then a wider gap before
@@ -488,7 +488,7 @@ Editor Mode turns a local video into clips without changing the source file. It 
   as its lane and both scroll together, so each name stays lined up with its bars. Each layer row has a
   name, a hide or mute toggle, a remove button and a bar that can be dragged to move or trimmed by its
   edges. Clicking a layer's info header selects that layer; selected layers, main-video parts and clip bars
-  are highlighted with the global accent color (signal orange by default). Right-click a layer or text
+  are highlighted with the global accent color (purple by default). Right-click a layer or text
   object for **Add object…**, **Copy**, **Cut**, **Paste at playhead**, **Delete** and (text) **Edit words**.
   Right-click a main-video part for Split, Restore full main video and Delete; right-click a clip bar for
   clip actions, and right-click empty timeline space for New clip around playhead, Paste, Restore full main
@@ -711,7 +711,7 @@ Settings are stored in `%LOCALAPPDATA%\Spektor\settings.json` (`forwardBufferMb`
   - **Editor**: Editor and appearance (global accent color, new clip window and undo history).
   - **Media and tools**: Media tool paths; Explorer context menu; Library.
   - **Subtitles**: Built-in subtitles; Speech captions; OpenSubtitles.
-- **Global accent color** is a color picker (signal orange `#FF7A18` by default); it recolors selected layers,
+- **Global accent color** is a color picker (purple `#A77BFF` by default); it recolors selected layers,
   clip bars, focus borders and active toggles across the app. **New clip window** sets how many seconds New
   clip extends on each side of the playhead (1–120, default 5). **Undo history** sets how many recent
   editor changes Undo keeps (1–200, default 20); older changes drop off the bottom of the history.

@@ -283,7 +283,7 @@ internal static partial class Program
         Check(graph.Contains("eof_action=pass", StringComparison.Ordinal), "PIP overlay passes the base video when the layer ends");
         Check(graph.Contains("drawtext=", StringComparison.Ordinal), "text layer uses drawtext");
         Check(graph.Contains("fontsize=81", StringComparison.Ordinal), "medium text is 7.5% of the 1080 frame height");
-        Check(graph.Contains("fontcolor=0xFF9B4F", StringComparison.Ordinal), "signal text color");
+        Check(graph.Contains("fontcolor=0xBA98FF", StringComparison.Ordinal), "signal text color");
         Check(graph.Contains("expansion=none", StringComparison.Ordinal), "text is literal, so percent signs are not expanded");
         Check(graph.Contains("y=h*0.93-text_h", StringComparison.Ordinal), "bottom placement mirrors the preview");
         Check(graph.Contains("enable='between(t,3,5)'", StringComparison.Ordinal), "text shows only during its overlap");

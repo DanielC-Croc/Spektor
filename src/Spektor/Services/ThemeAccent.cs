@@ -5,13 +5,13 @@ using System.Windows.Media;
 namespace Spektor.Services;
 
 /// <summary>
-/// The global accent color. Signal orange by default; the user can pick another color in Settings.
+/// The global accent color. Purple by default; the user can pick another color in Settings.
 /// App resources are replaced in place, so DynamicResource lookups and FindResource calls pick up the change.
 /// </summary>
 public static class ThemeAccent
 {
-    public const string DefaultHex = "#FF7A18";
-    public static readonly Color Default = Color.FromRgb(0xFF, 0x7A, 0x18);
+    public const string DefaultHex = "#A77BFF";
+    public static readonly Color Default = Color.FromRgb(0xA7, 0x7B, 0xFF);
 
     public static Color Current { get; private set; } = Default;
 

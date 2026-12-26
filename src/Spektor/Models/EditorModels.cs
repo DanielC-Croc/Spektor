@@ -259,7 +259,7 @@ public static class LayerTextColors
 
     public static string Label(string? color) => color switch
     {
-        Signal => "Orange",
+        Signal => "Purple",
         Ink => "Ink",
         _ => "Paper"
     };
@@ -285,7 +285,7 @@ public static class LayerTextColors
 
         return color?.Trim() switch
         {
-            Signal => "FF9B4F",
+            Signal => "BA98FF",
             Ink => "101216",
             _ => "F4F1EA"
         };
@@ -328,7 +328,7 @@ public static class LayerTextColors
 
         return fallback switch
         {
-            Signal => "#FF9B4F",
+            Signal => "#BA98FF",
             Ink => "#101216",
             _ => "#F4F1EA"
         };
