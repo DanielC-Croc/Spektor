@@ -130,6 +130,7 @@ src/Spektor/
   Controls/ColorPickerButton.cs  Color picker button with hex field, RGB sliders, swatches and a popup
   Controls/CropOverlay.cs        Interactive crop box with 8 handles over the video
   Controls/StoryboardStrip.cs    Frame tile strip under the seek bar
+  Controls/HoverPreviewPlacement.cs  Hover preview popup offset math (pure)
   Controls/SubtitleLane.cs       Subtitle cue lane with drag-to-shift delay
   Controls/QueueListPanel.cs     Shared queue list: rows, Play/Remove, drag reorder, drop-to-add
   Models/AppSettings.cs          Persisted settings

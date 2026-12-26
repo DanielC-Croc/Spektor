@@ -2416,7 +2416,7 @@
         <!-- ============ SEEK HOVER PREVIEW POPUP ============ -->
         <Popup x:Name="SeekPreviewPopup"
                PlacementTarget="{Binding ElementName=Timeline}"
-               Placement="Top"
+               Placement="Absolute"
                AllowsTransparency="True"
                StaysOpen="True"
                Focusable="False"

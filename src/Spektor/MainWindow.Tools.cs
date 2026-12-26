@@ -1238,12 +1238,26 @@ public partial class MainWindow
         Timeline.ShowHoverTimeTooltip = false;
 
         var pointerX = Mouse.GetPosition(Timeline).X;
-        var popupWidth = 196.0;
-        var left = Math.Clamp(pointerX - popupWidth / 2.0, 0, Math.Max(0, Timeline.ActualWidth - popupWidth));
+        var boxWidth = 182.0;
+        var boxHeight = 129.0;
+        if (SeekPreviewPopup.Child is FrameworkElement box)
+        {
+            // Measure so the box follows the chapter line, then drop the transparent margin around it.
+            box.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            boxWidth = Math.Max(1, box.DesiredSize.Width - box.Margin.Left - box.Margin.Right);
+            boxHeight = Math.Max(1, box.DesiredSize.Height - box.Margin.Top - box.Margin.Bottom);
+        }
+
+        var (left, top) = HoverPreviewPlacement.ComputeBoxOffset(pointerX, Timeline.ActualWidth, boxWidth, boxHeight);
+        var dpi = VisualTreeHelper.GetDpi(Timeline);
+        var origin = Timeline.PointToScreen(new Point(0, 0));
+        var (screenX, screenY) = HoverPreviewPlacement.ToScreenDip(origin.X, origin.Y, dpi.DpiScaleX, dpi.DpiScaleY, left, top);
+        // Absolute placement puts the popup box at these screen points, so the Windows handedness
+        // setting (menu drop alignment) and the monitor scale cannot shift it away from the pointer.
         SeekPreviewPopup.PlacementTarget = Timeline;
-        SeekPreviewPopup.Placement = PlacementMode.Top;
-        SeekPreviewPopup.HorizontalOffset = left;
-        SeekPreviewPopup.VerticalOffset = 0;
+        SeekPreviewPopup.Placement = PlacementMode.Absolute;
+        SeekPreviewPopup.HorizontalOffset = screenX;
+        SeekPreviewPopup.VerticalOffset = screenY;
         if (!SeekPreviewPopup.IsOpen)
         {
             SeekPreviewPopup.IsOpen = true;

@@ -24,6 +24,7 @@ internal static partial class Program
         await PureTitleStateChecks().ConfigureAwait(false);
         await PureExportPresetChecks().ConfigureAwait(false);
         await PureStoryboardChecks().ConfigureAwait(false);
+        PureHoverPreviewChecks();
     }
 
     private static void PureSettingsChecks()
@@ -1832,6 +1833,19 @@ internal static partial class Program
         {
             try { Directory.Delete(dir, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
+    }
+
+    private static void PureHoverPreviewChecks()
+    {
+        var centered = HoverPreviewPlacement.ComputeBoxOffset(500, 1000, 182, 129);
+        Equal(409.0, centered.Left, "hover preview box centered on the pointer");
+        Equal(-137.0, centered.Top, "hover preview box sits above the timeline with a gap");
+        Equal(0.0, HoverPreviewPlacement.ComputeBoxOffset(20, 1000, 182, 129).Left, "hover preview box clamps at the left end");
+        Equal(818.0, HoverPreviewPlacement.ComputeBoxOffset(995, 1000, 182, 129).Left, "hover preview box clamps at the right end");
+        Equal(0.0, HoverPreviewPlacement.ComputeBoxOffset(40, 120, 182, 129).Left, "hover preview box clamps on a narrow timeline");
+
+        Equal((745.0, 758.0), HoverPreviewPlacement.ToScreenDip(336, 895, 1.0, 1.0, 409, -137), "hover preview screen position at 100%");
+        Equal((745.0, 758.0), HoverPreviewPlacement.ToScreenDip(420, 1118.75, 1.25, 1.25, 409, -137), "hover preview screen position at 125%");
     }
 
     private static Task PureStoryboardChecks()

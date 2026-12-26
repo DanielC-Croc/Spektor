@@ -30,6 +30,12 @@ First public release.
   The file is deleted for good when the toast ends, another toast replaces it, or the app closes.
 - Replay button at the end of a video stays on screen and replays in place.
 
+### Fixes
+
+- Hover frame preview popup now opens centered on the pointer. It is placed from explicit
+  screen coordinates, so Windows display scaling and the handedness (menu alignment) setting
+  do not move it.
+
 ### Packaging
 
 - `Spektor-1.0.0_setup.exe`: per-user installer (NSIS), no admin rights needed.
