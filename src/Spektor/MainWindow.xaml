@@ -1,0 +1,2603 @@
+<Window x:Class="Spektor.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:controls="clr-namespace:Spektor.Controls"
+        Title="Spektor"
+        Width="1280"
+        Height="790"
+        MinWidth="1200"
+        MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        AllowDrop="True"
+        Focusable="True"
+        Background="{StaticResource ObsidianBrush}"
+        Foreground="{StaticResource FogBrush}"
+        FontFamily="{StaticResource BodyFont}"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Closing="Window_Closing"
+        Closed="Window_Closed"
+        Loaded="Window_Loaded"
+        StateChanged="Window_StateChanged"
+        SizeChanged="Window_SizeChanged"
+        Deactivated="Window_Deactivated"
+        Activated="Window_Activated"
+        DragOver="Window_DragOver"
+        Drop="Window_Drop">
+
+    <shell:WindowChrome.WindowChrome>
+        <!-- One client-owned edge (Right) stops WindowChrome's WM_SIZE menu refresh from
+             hiding and re-showing the window while it grows, which caused the resize flash. -->
+        <shell:WindowChrome CaptionHeight="0"
+                            ResizeBorderThickness="6"
+                            CornerRadius="0"
+                            GlassFrameThickness="0"
+                            NonClientFrameEdges="Right"
+                            UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+
+    <Grid>
+        <Border x:Name="WindowFrame"
+                Background="{StaticResource ObsidianBrush}"
+                BorderBrush="{StaticResource SlateBrush}"
+                BorderThickness="1">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition x:Name="TopBarRow" Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="FirstColumn" Width="*" />
+                    <ColumnDefinition x:Name="SecondColumn" Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- ============ TOP LINK GRABBER / TITLE BAR ============ -->
+                <Border x:Name="TopBar"
+                        Grid.Row="0"
+                        Grid.ColumnSpan="2"
+                        Height="56"
+                        Background="{StaticResource CarbonBrush}"
+                        BorderBrush="{StaticResource SlateBrush}"
+                        BorderThickness="0,0,0,1"
+                        MouseLeftButtonDown="TopBar_MouseLeftButtonDown">
+                    <Grid Margin="16,0,6,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Brand -->
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0">
+                            <Image Source="{StaticResource BrandMarkImage}" Width="29" Height="29" VerticalAlignment="Center" />
+                            <TextBlock Text="Spektor" Style="{StaticResource WordmarkText}" Margin="9,0,0,0" />
+                        </StackPanel>
+
+                        <!-- URL field -->
+                        <Grid Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBox x:Name="UrlBox"
+                                     Style="{StaticResource DarkTextBox}"
+                                     Height="36"
+                                     Padding="66,0,36,0"
+                                     FontSize="12.5"
+                                     Tag="Paste a video link, stream URL, or local file path"
+                                     KeyDown="UrlBox_KeyDown" />
+                            <Button x:Name="UrlSourceButton"
+                                    Style="{StaticResource TransportButton}"
+                                    Width="30"
+                                    Height="30"
+                                    Padding="0"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    Margin="2,0,0,0"
+                                    ToolTip="Choose File or URL"
+                                    Click="UrlSourceButton_Click">
+                                <Path Data="{StaticResource IconLink}"
+                                      Style="{StaticResource IconStroke}"
+                                      StrokeThickness="1.5"
+                                      Width="15"
+                                      Height="15"
+                                      Stroke="{StaticResource AshBrush}" />
+                            </Button>
+                            <Button x:Name="PasteButton"
+                                    Style="{StaticResource TransportButton}"
+                                    Width="30"
+                                    Height="30"
+                                    Padding="0"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    Margin="32,0,0,0"
+                                    ToolTip="Paste a link from the clipboard and play it (Ctrl+V)"
+                                    Click="PasteButton_Click">
+                                <Path Data="{StaticResource IconPaste}"
+                                      Style="{StaticResource IconStroke}"
+                                      StrokeThickness="1.5"
+                                      Width="15"
+                                      Height="15"
+                                      Stroke="{StaticResource AshBrush}" />
+                            </Button>
+                            <Button x:Name="RemoveCurrentButton"
+                                    Style="{StaticResource TransportButton}"
+                                    Width="30"
+                                    Height="30"
+                                    Padding="0"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,2,0"
+                                    ToolTip="Remove the current video and return to the blank page"
+                                    Click="RemoveCurrentButton_Click">
+                                <Path Data="{StaticResource IconEject}"
+                                      Style="{StaticResource IconStroke}"
+                                      StrokeThickness="1.5"
+                                      Width="15"
+                                      Height="15"
+                                      Stroke="{StaticResource AshBrush}" />
+                            </Button>
+                        </Grid>
+
+                        <ToggleButton x:Name="PlaylistToggle"
+                                      Grid.Column="2"
+                                      Style="{StaticResource ToggleGhost}"
+                                      Content="Playlist"
+                                      ToolTip="Show or hide the queue sidebar"
+                                      Checked="PlaylistToggle_Changed"
+                                      Unchecked="PlaylistToggle_Changed" />
+
+                        <ToggleButton x:Name="HeadersToggle"
+                                      Grid.Column="3"
+                                      Style="{StaticResource ToggleGhost}"
+                                      Margin="2,0,0,0"
+                                      ToolTip="Advanced: optional Referer and User-Agent request headers for links that need them"
+                                      Checked="HeadersToggle_Changed"
+                                      Unchecked="HeadersToggle_Changed">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Advanced" VerticalAlignment="Center" />
+                                <Ellipse x:Name="HeadersDot"
+                                         Width="6"
+                                         Height="6"
+                                         Margin="6,0,0,0"
+                                         VerticalAlignment="Center"
+                                         Fill="{DynamicResource SignalBrush}"
+                                         Visibility="Collapsed" />
+                            </StackPanel>
+                        </ToggleButton>
+
+                        <!-- Editor mode, screenshot and always-on-top -->
+                        <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                            <Button x:Name="EditorButton"
+                                    Style="{StaticResource GhostButton}"
+                                    Height="34"
+                                    Padding="8,0"
+                                    ToolTip="Editor Mode: cut clips, crop and export without changing the original (local files only)"
+                                    Click="EditorButton_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IconScissors}"
+                                          Style="{StaticResource IconStroke}"
+                                          StrokeThickness="1.5"
+                                          Width="15"
+                                          Height="15"
+                                          VerticalAlignment="Center" />
+                                    <TextBlock Text="Editor mode" FontSize="12" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="ScreenshotButton"
+                                    Style="{StaticResource TransportButton}"
+                                    Width="34"
+                                    Height="34"
+                                    Margin="2,0,0,0"
+                                    ToolTip="Screenshot: save a PNG or copy the frame (S)"
+                                    Click="ScreenshotButton_Click">
+                                <Path Data="{StaticResource IconCamera}"
+                                      Style="{StaticResource IconStroke}"
+                                      StrokeThickness="1.5"
+                                      Width="16"
+                                      Height="16" />
+                            </Button>
+                            <ToggleButton x:Name="PinToggle"
+                                          Style="{StaticResource TransportToggle}"
+                                          Width="34"
+                                          Height="34"
+                                          Margin="2,0,0,0"
+                                          ToolTip="Always on top"
+                                          Click="PinToggle_Click">
+                                <Path Data="{StaticResource IconPin}"
+                                      Style="{StaticResource IconStroke}"
+                                      StrokeThickness="1.5"
+                                      Width="15"
+                                      Height="15" />
+                            </ToggleButton>
+                        </StackPanel>
+
+                        <Button x:Name="PlayButton"
+                                AutomationProperties.AutomationId="PlayButton"
+                                Grid.Column="5"
+                                Style="{StaticResource AccentButton}"
+                                Height="34"
+                                MinWidth="82"
+                                Margin="8,0,0,0"
+                                ToolTip="Open the link and play it (Enter)"
+                                Click="PlayButton_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconPlay}"
+                                      Fill="{DynamicResource InkBrush}"
+                                      Width="11"
+                                      Height="12"
+                                      Stretch="Uniform"
+                                      VerticalAlignment="Center" />
+                                <TextBlock x:Name="PlayButtonText" Text="Play" Margin="7,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Custom window controls -->
+                        <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                            <Button Style="{StaticResource TitleBarButton}" ToolTip="Minimize" Click="Minimize_Click">
+                                <Path Data="{StaticResource IconMinimize}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="16" Height="16" />
+                            </Button>
+                        </StackPanel>
+                        <Button x:Name="MaximizeButton"
+                                Grid.Column="7"
+                                Style="{StaticResource TitleBarButton}"
+                                ToolTip="Maximize"
+                                Click="Maximize_Click">
+                            <Path x:Name="MaximizeIcon" Data="{StaticResource IconMaximize}" Style="{StaticResource IconStroke}" StrokeThickness="1.4" Width="15" Height="15" />
+                        </Button>
+                        <Button Grid.Column="8"
+                                Style="{StaticResource CloseTitleBarButton}"
+                                ToolTip="Close"
+                                Click="CloseButton_Click">
+                            <Path Data="{StaticResource IconClose}" Style="{StaticResource IconStroke}" StrokeThickness="1.6" Width="15" Height="15" />
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <!-- ============ EDITOR TOP BAR (ONLY IN EDITOR MODE) ============ -->
+                <Border x:Name="EditorTopBar"
+                        Grid.Row="0"
+                        Grid.ColumnSpan="2"
+                        Height="56"
+                        Visibility="Collapsed"
+                        Background="{StaticResource CarbonBrush}"
+                        BorderBrush="{StaticResource SlateBrush}"
+                        BorderThickness="0,0,0,1"
+                        MouseLeftButtonDown="EditorTopBar_MouseLeftButtonDown">
+                    <Grid Margin="16,0,6,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Image Source="{StaticResource BrandMarkImage}" Width="29" Height="29" VerticalAlignment="Center" />
+                            <TextBlock Text="Spektor Editor" Style="{StaticResource WordmarkText}" Margin="9,0,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="18,0,12,0">
+                            <TextBlock x:Name="EditorSourceText" Text="" Foreground="{StaticResource PaperBrush}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="EditorSourceHintText" Text="Local file · unchanged" Foreground="{StaticResource AshBrush}" FontSize="10.8" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Button x:Name="ExitEditorButton"
+                                Grid.Column="2"
+                                Style="{StaticResource GhostButton}"
+                                Height="34"
+                                Padding="10,0"
+                                Margin="8,0,0,0"
+                                ToolTip="Leave Editor Mode and return to the player. Asks first when clips or edits exist."
+                                Click="ExitEditorButton_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconChevronLeft}" Style="{StaticResource IconStroke}" StrokeThickness="1.6" Width="13" Height="13" VerticalAlignment="Center" />
+                                <TextBlock Text="Exit editor mode" FontSize="12" VerticalAlignment="Center" Margin="5,0,0,0" />
+                            </StackPanel>
+                        </Button>
+                        <ToggleButton x:Name="EditorPinToggle" Grid.Column="3" Style="{StaticResource TransportToggle}" Width="34" Height="34" Margin="4,0,0,0" ToolTip="Always on top" Click="PinToggle_Click">
+                            <Path Data="{StaticResource IconPin}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="15" Height="15" />
+                        </ToggleButton>
+                        <Button Grid.Column="4" Style="{StaticResource TitleBarButton}" ToolTip="Minimize" Click="Minimize_Click">
+                            <Path Data="{StaticResource IconMinimize}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="16" Height="16" />
+                        </Button>
+                        <Button Grid.Column="5" Style="{StaticResource TitleBarButton}" ToolTip="Maximize" Click="Maximize_Click">
+                            <Path Data="{StaticResource IconMaximize}" Style="{StaticResource IconStroke}" StrokeThickness="1.4" Width="15" Height="15" />
+                        </Button>
+                        <Button Grid.Column="6" Style="{StaticResource CloseTitleBarButton}" ToolTip="Close" Click="CloseButton_Click">
+                            <Path Data="{StaticResource IconClose}" Style="{StaticResource IconStroke}" StrokeThickness="1.6" Width="15" Height="15" />
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <!-- ============ OPTIONAL ADVANCED ROW (COLLAPSED BY DEFAULT) ============ -->
+                <Border x:Name="HeadersRow"
+                        Grid.Row="1"
+                        Visibility="Collapsed"
+                        Background="#0D0F12"
+                        BorderBrush="{StaticResource SlateBrush}"
+                        BorderThickness="0,0,0,1"
+                        Padding="16,9">
+                    <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="1.05*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="1.35*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0"
+                                   Style="{StaticResource FieldLabelText}"
+                                   Text="Referer"
+                                   Margin="0,0,9,0" />
+                        <TextBox x:Name="RefererBox"
+                                 Grid.Column="1"
+                                 Style="{StaticResource DarkTextBox}"
+                                 Height="32"
+                                 Tag="Referer URL (optional)"
+                                 TextChanged="HeaderBox_TextChanged" />
+
+                        <TextBlock Grid.Column="2"
+                                   Style="{StaticResource FieldLabelText}"
+                                   Text="User-Agent"
+                                   Margin="14,0,9,0" />
+                        <TextBox x:Name="HeaderUserAgentBox"
+                                 Grid.Column="3"
+                                 Style="{StaticResource DarkTextBox}"
+                                 Height="32"
+                                 Tag="User-Agent string (optional)"
+                                 TextChanged="HeaderBox_TextChanged" />
+
+                        <Button x:Name="HeadersClearButton"
+                                Grid.Column="4"
+                                Content="Clear"
+                                Style="{StaticResource DenseButton}"
+                                Height="32"
+                                Margin="10,0,0,0"
+                                ToolTip="Clear both header fields"
+                                Click="HeadersClearButton_Click" />
+
+                        <CheckBox x:Name="KeepHeadersCheck"
+                                  Grid.Column="5"
+                                  Style="{StaticResource DarkCheckBox}"
+                                  Content="Keep headers for next URL"
+                                  Margin="16,0,0,0"
+                                  ToolTip="Do not reset Referer and User-Agent after you press Play" />
+                    </Grid>
+                    <TextBlock Style="{StaticResource HintText}"
+                               Margin="0,7,0,0"
+                               Text="Advanced request options for links that fail or need a specific client. Referer tells the server which web page the link came from (some servers require it). User-Agent tells the server which browser or app is asking (some servers block unknown clients). Leave both empty unless a site blocks normal playback, for example with HTTP 403." />
+                    </StackPanel>
+                </Border>
+
+                <!-- ============ VIDEO VIEWPORT + OVERLAYS ============ -->
+                <Grid x:Name="ViewportContainer"
+                      Grid.Row="2"
+                      Background="#000000"
+                      ClipToBounds="True"
+                      MouseMove="ViewportContainer_MouseMove"
+                      MouseLeave="ViewportContainer_MouseLeave">
+
+                    <controls:VideoHost x:Name="VideoHost" />
+
+                    <!-- Simple audio-only surface: shown instead of the video host while an audio file plays. -->
+                    <Grid x:Name="AudioSurface" Visibility="Collapsed">
+                        <Grid.Background>
+                            <RadialGradientBrush Center="0.5,0.42" GradientOrigin="0.5,0.42" RadiusX="0.75" RadiusY="0.85">
+                                <GradientStop Color="#171C24" Offset="0" />
+                                <GradientStop Color="#0C0F14" Offset="0.65" />
+                                <GradientStop Color="#07080A" Offset="1" />
+                            </RadialGradientBrush>
+                        </Grid.Background>
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="580" Margin="28,24,28,64">
+                            <Border Width="68" Height="68" CornerRadius="34" HorizontalAlignment="Center"
+                                    Background="{StaticResource GraphiteBrush}" BorderBrush="{StaticResource SlateBrush}" BorderThickness="1">
+                                <Path Data="{StaticResource IconWaveform}" Style="{StaticResource IconStroke}" Stroke="{DynamicResource SignalBrush}"
+                                      StrokeThickness="1.8" Width="32" Height="32" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock x:Name="AudioSurfaceTitle"
+                                       Style="{StaticResource OverlayTitleText}"
+                                       FontSize="24"
+                                       Margin="0,18,0,0"
+                                       Text="Audio"
+                                       TextAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="AudioSurfaceSubtitle"
+                                       Style="{StaticResource OverlayBodyText}"
+                                       Margin="0,8,0,0"
+                                       Text="Audio only"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid x:Name="Overlay">
+                        <Grid.Background>
+                            <RadialGradientBrush Center="0.5,0.44" GradientOrigin="0.5,0.44" RadiusX="0.72" RadiusY="0.8">
+                                <GradientStop Color="#14181E" Offset="0" />
+                                <GradientStop Color="#0A0C0F" Offset="0.62" />
+                                <GradientStop Color="#07080A" Offset="1" />
+                            </RadialGradientBrush>
+                        </Grid.Background>
+
+                        <Grid x:Name="OverlayContent">
+
+                            <!-- Idle: invitation to act -->
+                            <Grid x:Name="IdlePanel"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  MaxWidth="920"
+                                  Margin="24">
+                                <StackPanel x:Name="IdleEmptyPanel"
+                                            HorizontalAlignment="Center"
+                                            MaxWidth="660">
+                                    <Image Source="{StaticResource BrandMarkImage}" Width="58" Height="58" HorizontalAlignment="Center" />
+                                    <TextBlock Style="{StaticResource OverlayTitleText}"
+                                               Margin="0,20,0,0"
+                                               Text="Paste a link. Or drop a file here." />
+                                    <TextBlock Style="{StaticResource OverlayBodyText}"
+                                               Margin="0,10,0,0"
+                                               MaxWidth="560"
+                                               Text="Direct .m3u8 and .mpd streams open straight in mpv. Site links are resolved with yt-dlp. Video stays in a rolling RAM cache and is never cached to disk." />
+
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,20,0,0">
+                                        <Border Background="{StaticResource GraphiteBrush}" BorderBrush="{StaticResource SlateBrush}" BorderThickness="1" CornerRadius="7" Padding="10,5" Margin="4,0">
+                                            <TextBlock Style="{StaticResource ShortcutChipText}" Text="Space  Play / pause" />
+                                        </Border>
+                                        <Border Background="{StaticResource GraphiteBrush}" BorderBrush="{StaticResource SlateBrush}" BorderThickness="1" CornerRadius="7" Padding="10,5" Margin="4,0">
+                                            <TextBlock Style="{StaticResource ShortcutChipText}" Text="F  Fullscreen" />
+                                        </Border>
+                                        <Border Background="{StaticResource GraphiteBrush}" BorderBrush="{StaticResource SlateBrush}" BorderThickness="1" CornerRadius="7" Padding="10,5" Margin="4,0">
+                                            <TextBlock Style="{StaticResource ShortcutChipText}" Text="Ctrl+M  Mini-player" />
+                                        </Border>
+                                        <Button Style="{StaticResource DenseButton}"
+                                                Margin="4,0"
+                                                Click="CheatSheetOpen_Click"
+                                                ToolTip="Show every keyboard shortcut (F1 or ?)">
+                                            <TextBlock Text="?  Shortcuts" FontSize="11" />
+                                        </Button>
+                                    </StackPanel>
+
+                                    <Button Style="{StaticResource GhostButton}"
+                                            HorizontalAlignment="Center"
+                                            Margin="0,20,0,0"
+                                            Click="OpenFileButton_Click"
+                                            ToolTip="Choose a local video or audio file (Ctrl+O)">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Path Data="{StaticResource IconOpen}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="15" Height="15" />
+                                            <TextBlock Text="Open a file" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+
+                                <StackPanel x:Name="IdleRecentPanel"
+                                            Visibility="Collapsed"
+                                            MaxWidth="900"
+                                            HorizontalAlignment="Center">
+                                    <TextBlock x:Name="IdleRecentHeading"
+                                               Style="{StaticResource OverlayTitleText}"
+                                               FontSize="23"
+                                               Text="Continue watching"
+                                               HorizontalAlignment="Center" />
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
+                                        <Button x:Name="RecentShowAllButton"
+                                                Style="{StaticResource DenseButton}"
+                                                Content="Show all"
+                                                Click="RecentShowAllButton_Click"
+                                                ToolTip="Show up to 12 recent items" />
+                                        <Button Style="{StaticResource DenseButton}"
+                                                Content="Clear recent"
+                                                Margin="6,0,0,0"
+                                                Click="ClearRecentButton_Click"
+                                                ToolTip="Remove every item from the recent list and clear saved positions" />
+                                    </StackPanel>
+                                    <ScrollViewer MaxHeight="388"
+                                                  Margin="0,14,0,0"
+                                                  VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Disabled">
+                                        <WrapPanel x:Name="RecentCardsPanel" HorizontalAlignment="Center" />
+                                    </ScrollViewer>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
+                                        <Border Background="{StaticResource GraphiteBrush}" BorderBrush="{StaticResource SlateBrush}" BorderThickness="1" CornerRadius="7" Padding="10,5" Margin="4,0">
+                                            <TextBlock Style="{StaticResource ShortcutChipText}" Text="Space  Play / pause" />
+                                        </Border>
+                                        <Border Background="{StaticResource GraphiteBrush}" BorderBrush="{StaticResource SlateBrush}" BorderThickness="1" CornerRadius="7" Padding="10,5" Margin="4,0">
+                                            <TextBlock Style="{StaticResource ShortcutChipText}" Text="F  Fullscreen" />
+                                        </Border>
+                                        <Border Background="{StaticResource GraphiteBrush}" BorderBrush="{StaticResource SlateBrush}" BorderThickness="1" CornerRadius="7" Padding="10,5" Margin="4,0">
+                                            <TextBlock Style="{StaticResource ShortcutChipText}" Text="Ctrl+M  Mini-player" />
+                                        </Border>
+                                        <Button Style="{StaticResource DenseButton}"
+                                                Margin="4,0"
+                                                Click="CheatSheetOpen_Click"
+                                                ToolTip="Show every keyboard shortcut (F1 or ?)">
+                                            <TextBlock Text="?  Shortcuts" FontSize="11" />
+                                        </Button>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Setup: missing binaries -->
+                            <StackPanel x:Name="SetupPanel"
+                                        Visibility="Collapsed"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        MaxWidth="620"
+                                        Margin="24">
+                                <Image Source="{StaticResource BrandMarkImage}" Width="48" Height="48" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="SetupTitleText"
+                                           Style="{StaticResource OverlayTitleText}"
+                                           FontSize="26"
+                                           Margin="0,14,0,0"
+                                           Text="Add the playback engine" />
+                                <TextBlock x:Name="SetupBodyText"
+                                           Style="{StaticResource OverlayBodyText}"
+                                           Margin="0,8,0,0" />
+
+                                <Border Style="{StaticResource SectionPanel}" Padding="14,12" Margin="0,18,0,0" Width="580">
+                                    <StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Ellipse x:Name="MpvStatusDot" Grid.Column="0" Width="8" Height="8" Fill="{StaticResource AshBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                            <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                                                <TextBlock Text="mpv.exe" FontWeight="SemiBold" Foreground="{StaticResource PaperBrush}" FontSize="13" />
+                                                <TextBlock x:Name="MpvStatusText" Style="{StaticResource HintText}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <Button x:Name="MpvLocateButton" Grid.Column="2" Content="Locate mpv.exe" Style="{StaticResource DenseButton}" Click="MpvLocateButton_Click" />
+                                        </Grid>
+                                        <Border Style="{StaticResource Hairline}" Margin="0,11,0,11" />
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Ellipse x:Name="YtDlpStatusDot" Grid.Column="0" Width="8" Height="8" Fill="{StaticResource AshBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                            <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                                                <TextBlock Text="yt-dlp.exe" FontWeight="SemiBold" Foreground="{StaticResource PaperBrush}" FontSize="13" />
+                                                <TextBlock x:Name="YtDlpStatusText" Style="{StaticResource HintText}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <Button x:Name="YtDlpLocateButton" Grid.Column="2" Content="Locate yt-dlp.exe" Style="{StaticResource DenseButton}" Click="YtDlpLocateButton_Click" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock x:Name="SetupBinPathText" Style="{StaticResource HintText}" HorizontalAlignment="Center" Margin="0,10,0,0" />
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
+                                    <Button x:Name="SetupContinueButton" Content="Continue" Style="{StaticResource AccentButton}" Click="SetupContinueButton_Click" />
+                                    <Button Content="Open settings" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="SetupSettingsButton_Click" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Loading: resolving or opening -->
+                            <StackPanel x:Name="LoadingPanel"
+                                        Visibility="Collapsed"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        MaxWidth="560"
+                                        Margin="24">
+                                <Border x:Name="LoadingThumbBorder"
+                                        Width="236"
+                                        Height="133"
+                                        CornerRadius="8"
+                                        Background="{StaticResource GraphiteBrush}"
+                                        BorderBrush="{StaticResource SlateBrush}"
+                                        BorderThickness="1"
+                                        HorizontalAlignment="Center"
+                                        Visibility="Collapsed"
+                                        ClipToBounds="True">
+                                    <Grid>
+                                        <Image x:Name="LoadingThumbImage" Stretch="UniformToFill" />
+                                        <Image x:Name="LoadingThumbFallback" Source="{StaticResource BrandMarkImage}" Width="36" Height="36" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                                <TextBlock x:Name="LoadingTitleText"
+                                           Style="{StaticResource OverlayTitleText}"
+                                           FontSize="23"
+                                           MaxWidth="540"
+                                           Margin="0,18,0,0"
+                                           Text="Reading the link…" />
+                                <TextBlock x:Name="LoadingDetailText"
+                                           Style="{StaticResource OverlayBodyText}"
+                                           Margin="0,8,0,0"
+                                           Text="yt-dlp is finding the available formats." />
+                                <Grid Width="200" Height="3" HorizontalAlignment="Center" Margin="0,18,0,0" ClipToBounds="True">
+                                    <Border Background="{StaticResource SlateBrush}" CornerRadius="1.5" />
+                                    <Border x:Name="LoadingBarFill" Width="70" Height="3" HorizontalAlignment="Left" Background="{DynamicResource SignalBrush}" CornerRadius="1.5">
+                                        <Border.RenderTransform>
+                                            <TranslateTransform x:Name="LoadingBarTransform" X="-70" />
+                                        </Border.RenderTransform>
+                                    </Border>
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- Error: readable failure + next action -->
+                            <StackPanel x:Name="ErrorPanel"
+                                        Visibility="Collapsed"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        MaxWidth="620"
+                                        Margin="24">
+                                <Border Width="34" Height="3" CornerRadius="1.5" Background="{DynamicResource SignalBrush}" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="ErrorTitleText"
+                                           Style="{StaticResource OverlayTitleText}"
+                                           FontSize="26"
+                                           Margin="0,16,0,0"
+                                           Text="Could not open this link" />
+                                <TextBlock x:Name="ErrorDetailText"
+                                           Style="{StaticResource OverlayBodyText}"
+                                           Margin="0,10,0,0"
+                                           MaxWidth="560" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,20,0,0">
+                                    <Button x:Name="ErrorPrimaryButton" Style="{StaticResource AccentButton}" Click="ErrorPrimaryButton_Click" />
+                                    <Button x:Name="ErrorSecondaryButton" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="ErrorSecondaryButton_Click" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Compact placeholder used only while the window is in mini-player mode and no video surface is shown. -->
+                        <StackPanel x:Name="MiniPlaceholder"
+                                    Visibility="Collapsed"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Margin="14">
+                            <Image Source="{StaticResource BrandMarkImage}" Width="32" Height="32" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="MiniStatusText"
+                                       Foreground="{StaticResource FogBrush}"
+                                       FontSize="12"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       Margin="0,9,0,0"
+                                       Text="Nothing playing" />
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+
+                <!-- ============ TOAST ============ -->
+                <Border x:Name="ToastBar"
+                        Grid.Row="3"
+                        Visibility="Collapsed"
+                        Background="#1B2028"
+                        BorderBrush="{StaticResource SlateBrush}"
+                        BorderThickness="0,1,0,1"
+                        Padding="16,7">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="3" Height="15" CornerRadius="1.5" Background="{DynamicResource SignalBrush}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                        <TextBlock x:Name="ToastText"
+                                   Grid.Column="1"
+                                   Foreground="{StaticResource PaperBrush}"
+                                   FontSize="12.5"
+                                   TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center" />
+                        <Button x:Name="ToastActionButton"
+                                AutomationProperties.AutomationId="ToastActionButton"
+                                Grid.Column="2"
+                                Style="{StaticResource GhostButton}"
+                                Foreground="{DynamicResource SignalLightBrush}"
+                                Height="26"
+                                MinWidth="58"
+                                Padding="11,0"
+                                Margin="12,0,0,0"
+                                Content="Open"
+                                Visibility="Collapsed"
+                                Click="ToastActionButton_Click" />
+                    </Grid>
+                </Border>
+
+                <!-- ============ LIVE STATUS STRIP ============ -->
+                <Border x:Name="StatusStrip"
+                        Grid.Row="4"
+                        Height="37"
+                        Background="#0C0E11"
+                        BorderBrush="{StaticResource SlateBrush}"
+                        BorderThickness="0,1,0,1"
+                        Padding="14,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Thumbnail chip -->
+                        <Border Grid.Column="0"
+                                Width="46"
+                                Height="26"
+                                CornerRadius="4"
+                                Background="{StaticResource GraphiteBrush}"
+                                BorderBrush="{StaticResource SlateBrush}"
+                                BorderThickness="1"
+                                Margin="0,0,10,0"
+                                VerticalAlignment="Center"
+                                ClipToBounds="True">
+                            <Grid>
+                                <Image x:Name="StatusThumbnailFallback" Source="{StaticResource BrandMarkImage}" Width="17" Height="17" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Image x:Name="StatusThumbnailImage" Stretch="UniformToFill" Visibility="Collapsed" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Title + source -->
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,14,0">
+                            <TextBlock x:Name="NowPlayingTitle"
+                                       Text="Nothing playing"
+                                       Foreground="{StaticResource PaperBrush}"
+                                       FontSize="12.5"
+                                       FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="NowPlayingSubtitle"
+                                       Text="Paste a link or drop a file"
+                                       Foreground="{StaticResource AshBrush}"
+                                       FontSize="10.8"
+                                       TextTrimming="CharacterEllipsis"
+                                       Margin="0,1,0,0" />
+                        </StackPanel>
+
+                        <!-- Live readouts -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="FileDetailsButton"
+                                    AutomationProperties.AutomationId="FileDetailsButton"
+                                    Style="{StaticResource DenseButton}"
+                                    Height="24"
+                                    Padding="8,0"
+                                    Margin="0,0,12,0"
+                                    Content="File details…"
+                                    Visibility="Collapsed"
+                                    ToolTip="Read and edit the tags and metadata of the open local file"
+                                    Click="FileDetailsButton_Click" />
+                            <Button x:Name="DeleteFileButton"
+                                    AutomationProperties.AutomationId="DeleteFileButton"
+                                    Style="{StaticResource DenseButton}"
+                                    Height="24"
+                                    Width="28"
+                                    Padding="0"
+                                    Margin="0,0,12,0"
+                                    Visibility="Collapsed"
+                                    ToolTip="Delete the open local file (Undo is offered for a few seconds)"
+                                    Click="DeleteFileButton_Click">
+                                <Path Data="{StaticResource IconTrash}"
+                                      Style="{StaticResource IconStroke}"
+                                      StrokeThickness="1.5"
+                                      Width="13"
+                                      Height="13" />
+                            </Button>
+                            <Ellipse x:Name="CachePulse"
+                                     Width="6"
+                                     Height="6"
+                                     Fill="{DynamicResource SignalBrush}"
+                                     VerticalAlignment="Center"
+                                     Opacity="0.35" />
+                            <TextBlock x:Name="CacheReadout"
+                                       Style="{StaticResource StatusMonoText}"
+                                       Text="RAM 0.0 MB"
+                                       Margin="7,0,0,0" />
+                            <Border Width="1" Height="13" Background="{StaticResource SlateBrush}" Margin="14,0,14,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="HwdecReadout"
+                                       Style="{StaticResource StatusMonoText}"
+                                       Foreground="{StaticResource AshBrush}"
+                                       Text="HW idle" />
+                            <Border x:Name="PipeBadge"
+                                    Visibility="Collapsed"
+                                    Background="{DynamicResource SignalWashBrush}"
+                                    BorderBrush="{DynamicResource SignalEdgeBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="4"
+                                    Padding="6,1"
+                                    Margin="12,0,0,0"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="Pipe"
+                                           FontFamily="{StaticResource MonoFont}"
+                                           FontSize="10"
+                                           Foreground="{DynamicResource SignalLightBrush}" />
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- ============ TRANSPORT DECK ============ -->
+                <Border x:Name="TransportBar"
+                        Grid.Row="5"
+                        Background="{StaticResource CarbonBrush}"
+                        Padding="16,8,16,12"
+                        MouseEnter="TransportBar_MouseEnter"
+                        MouseLeave="TransportBar_MouseLeave">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Seek row: thin loaded-in-RAM bar above the seek bar -->
+                        <Grid Grid.Row="0" Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,14,0">
+                                <controls:BufferBar x:Name="BufferBar" Margin="0,0,0,1" />
+                                <controls:SeekBar x:Name="Timeline"
+                                                  VerticalAlignment="Center"
+                                                  ScrubStarted="Timeline_ScrubStarted"
+                                                  ScrubPreview="Timeline_ScrubPreview"
+                                                  ScrubEnded="Timeline_ScrubEnded"
+                                                  SeekRequested="Timeline_SeekRequested" />
+                                <controls:SubtitleLane x:Name="SubtitleLaneControl"
+                                                       Margin="0,1,0,0"
+                                                       Visibility="Collapsed" />
+                                <controls:StoryboardStrip x:Name="StoryboardStrip"
+                                                          Margin="0,2,0,0"
+                                                          Visibility="Collapsed" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" MinWidth="126" HorizontalAlignment="Right">
+                                <Button x:Name="ChaptersButton"
+                                        Style="{StaticResource TransportButton}"
+                                        Width="28"
+                                        Height="28"
+                                        Margin="0,0,6,0"
+                                        Visibility="Collapsed"
+                                        ToolTip="Chapters (PageUp / PageDown)"
+                                        Click="ChaptersButton_Click">
+                                    <Path Data="{StaticResource IconChapters}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="15" Height="15" />
+                                </Button>
+                                <TextBlock x:Name="CurrentTimeText"
+                                           Text="00:00"
+                                           FontFamily="{StaticResource MonoFont}"
+                                           FontSize="12.5"
+                                           Foreground="{StaticResource PaperBrush}"
+                                           VerticalAlignment="Center" />
+                                <TextBlock Text="/"
+                                           FontFamily="{StaticResource MonoFont}"
+                                           FontSize="12.5"
+                                           Foreground="{StaticResource AshBrush}"
+                                           Margin="6,0,6,0"
+                                           VerticalAlignment="Center" />
+                                <TextBlock x:Name="TotalTimeText"
+                                           Text="00:00"
+                                           FontFamily="{StaticResource MonoFont}"
+                                           FontSize="12.5"
+                                           Foreground="{StaticResource FogBrush}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Controls row -->
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Transport cluster -->
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="PlayPauseButton"
+                                        Style="{StaticResource CircleAccentButton}"
+                                        ToolTip="Play / Pause (Space)"
+                                        Click="PlayPauseButton_Click">
+                                    <Grid Width="18" Height="18">
+                                        <Path x:Name="PlayIcon"
+                                              Data="{StaticResource IconPlay}"
+                                              Style="{StaticResource IconFill}"
+                                              Width="16"
+                                              Height="16"
+                                              Margin="2,0,0,0" />
+                                        <Path x:Name="PauseIcon"
+                                              Data="{StaticResource IconPause}"
+                                              Style="{StaticResource IconFill}"
+                                              Width="15"
+                                              Height="15"
+                                              Visibility="Collapsed" />
+                                    </Grid>
+                                </Button>
+
+                                <Button Style="{StaticResource TransportButton}"
+                                        Margin="6,0,0,0"
+                                        ToolTip="Stop"
+                                        Click="StopButton_Click">
+                                    <Path Data="{StaticResource IconStop}"
+                                          Style="{StaticResource IconFill}"
+                                          Width="14"
+                                          Height="14" />
+                                </Button>
+
+                                <!-- Frame-by-frame buttons sit above the arrow skip buttons. -->
+                                <StackPanel Margin="6,0,0,0" VerticalAlignment="Center">
+                                    <Grid Margin="0,0,0,1">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button x:Name="FrameBackButton"
+                                                Grid.Column="0"
+                                                Style="{StaticResource FrameStepButton}"
+                                                ToolTip="Previous frame"
+                                                Click="FrameBackButton_Click">
+                                            <Path Data="{StaticResource IconFrameBack}"
+                                                  Style="{StaticResource IconStroke}"
+                                                  StrokeThickness="1.5"
+                                                  Width="11"
+                                                  Height="11" />
+                                        </Button>
+                                        <Button x:Name="FrameForwardButton"
+                                                Grid.Column="1"
+                                                Style="{StaticResource FrameStepButton}"
+                                                ToolTip="Next frame"
+                                                Click="FrameForwardButton_Click">
+                                            <Path Data="{StaticResource IconFrameForward}"
+                                                  Style="{StaticResource IconStroke}"
+                                                  StrokeThickness="1.5"
+                                                  Width="11"
+                                                  Height="11" />
+                                        </Button>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button x:Name="SkipBackButton"
+                                                Grid.Column="0"
+                                                Style="{StaticResource SkipButton}"
+                                                ToolTip="Back 10 seconds (Left)"
+                                                Click="SkipBackButton_Click">
+                                            <StackPanel>
+                                                <Path Data="{StaticResource IconSkipBack}"
+                                                      Style="{StaticResource IconStroke}"
+                                                      StrokeThickness="1.7"
+                                                      Width="17"
+                                                      Height="17"
+                                                      HorizontalAlignment="Center" />
+                                                <TextBlock x:Name="SkipBackLabel"
+                                                           Text="10 s"
+                                                           FontSize="9.5"
+                                                           Foreground="{StaticResource FogBrush}"
+                                                           HorizontalAlignment="Center"
+                                                           Margin="0,-1,0,0" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="SkipForwardButton"
+                                                Grid.Column="1"
+                                                Style="{StaticResource SkipButton}"
+                                                ToolTip="Forward 10 seconds (Right)"
+                                                Click="SkipForwardButton_Click">
+                                            <StackPanel>
+                                                <Path Data="{StaticResource IconSkipForward}"
+                                                      Style="{StaticResource IconStroke}"
+                                                      StrokeThickness="1.7"
+                                                      Width="17"
+                                                      Height="17"
+                                                      HorizontalAlignment="Center" />
+                                                <TextBlock x:Name="SkipForwardLabel"
+                                                           Text="10 s"
+                                                           FontSize="9.5"
+                                                           Foreground="{StaticResource FogBrush}"
+                                                           HorizontalAlignment="Center"
+                                                           Margin="0,-1,0,0" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Volume cluster -->
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                                <Button x:Name="MuteButton"
+                                        Style="{StaticResource TransportButton}"
+                                        ToolTip="Mute / Unmute (M)"
+                                        Click="MuteButton_Click">
+                                    <Viewbox Width="20" Height="20">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Data="{StaticResource IconSpeaker}"
+                                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Control}}}" />
+                                            <Path x:Name="VolumeWavesIcon"
+                                                  Data="{StaticResource IconVolumeWaves}"
+                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Control}}}"
+                                                  StrokeThickness="1.7"
+                                                  StrokeStartLineCap="Round"
+                                                  StrokeEndLineCap="Round"
+                                                  StrokeLineJoin="Round" />
+                                            <Path x:Name="MuteCrossIcon"
+                                                  Data="{StaticResource IconMuteCross}"
+                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Control}}}"
+                                                  StrokeThickness="1.8"
+                                                  StrokeStartLineCap="Round"
+                                                  StrokeEndLineCap="Round"
+                                                  Visibility="Collapsed" />
+                                        </Canvas>
+                                    </Viewbox>
+                                </Button>
+
+                                <Slider x:Name="VolumeSlider"
+                                        Style="{StaticResource VolumeSlider}"
+                                        Width="92"
+                                        Margin="3,0,0,0"
+                                        Maximum="300"
+                                        ToolTip="Volume (0–300%)"
+                                        ValueChanged="VolumeSlider_ValueChanged" />
+                                <TextBlock x:Name="VolumePercentText"
+                                           Text="100%"
+                                           FontFamily="{StaticResource MonoFont}"
+                                           FontSize="11"
+                                           Foreground="{StaticResource FogBrush}"
+                                           Width="40"
+                                           TextAlignment="Right"
+                                           VerticalAlignment="Center"
+                                           Margin="5,0,0,0" />
+                            </StackPanel>
+
+                            <!-- Resolution and speed -->
+                            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                                <StackPanel Margin="0,0,6,0">
+                                    <TextBlock Text="Resolution"
+                                               FontSize="9.5"
+                                               Foreground="{StaticResource AshBrush}"
+                                               Margin="2,0,0,2"
+                                               HorizontalAlignment="Left" />
+                                    <ComboBox x:Name="ResolutionBox"
+                                              Style="{StaticResource DarkComboBox}"
+                                              Width="96"
+                                              Height="32"
+                                              VerticalAlignment="Center"
+                                              DisplayMemberPath="Label"
+                                              ToolTip="Resolution for the playing video. Local files and direct links scale live; streaming links reload at the chosen quality. The list switches between Source and Best / 1080p / 720p / 480p / Audio Only based on the video type." />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,8,0">
+                                    <TextBlock Text="Playback"
+                                               FontSize="9.5"
+                                               Foreground="{StaticResource AshBrush}"
+                                               Margin="2,0,0,2"
+                                               HorizontalAlignment="Left" />
+                                    <ToggleButton x:Name="PlaybackToggle"
+                                                  AutomationProperties.AutomationId="PlaybackToggle"
+                                                  Style="{StaticResource TransportToggle}"
+                                                  Width="86"
+                                                  Height="32"
+                                                  Background="{StaticResource GraphiteBrush}"
+                                                  BorderBrush="{StaticResource SlateBrush}"
+                                                  ToolTip="Playback speed and frame rate (speed:fps)"
+                                                  Click="PlaybackToggle_Click">
+                                        <TextBlock x:Name="PlaybackBadgeText"
+                                                   Text="1:60"
+                                                   FontFamily="{StaticResource MonoFont}"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" />
+                                    </ToggleButton>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Feature cluster -->
+                            <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                                <ToggleButton x:Name="CcToggle"
+                                              Style="{StaticResource TransportToggle}"
+                                              Width="42"
+                                              ToolTip="Subtitles: tracks, sync, local files, OpenSubtitles (CC)"
+                                              Click="CcToggle_Click">
+                                    <TextBlock Text="CC" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </ToggleButton>
+
+                                <ToggleButton x:Name="AudioToggle"
+                                              Style="{StaticResource TransportToggle}"
+                                              Width="66"
+                                              Margin="2,0,0,0"
+                                              ToolTip="Audio tracks, external audio, sync"
+                                              Click="AudioToggle_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{StaticResource IconWaveform}"
+                                              Style="{StaticResource IconStroke}"
+                                              StrokeThickness="1.5"
+                                              Width="14"
+                                              Height="14"
+                                              VerticalAlignment="Center" />
+                                        <TextBlock Text="Audio" FontSize="12" VerticalAlignment="Center" Margin="5,0,0,0" />
+                                    </StackPanel>
+                                </ToggleButton>
+
+                                <Button x:Name="LibraryButton"
+                                        Style="{StaticResource GhostButton}"
+                                        Height="34"
+                                        Padding="8,0"
+                                        Margin="2,0,0,0"
+                                        ToolTip="Library: playlist and captures from the capture folder"
+                                        Click="LibraryButton_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{StaticResource IconLibrary}"
+                                              Style="{StaticResource IconStroke}"
+                                              StrokeThickness="1.5"
+                                              Width="15"
+                                              Height="15"
+                                              VerticalAlignment="Center" />
+                                        <TextBlock Text="Library" FontSize="12" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button x:Name="ConvertButton"
+                                        Style="{StaticResource GhostButton}"
+                                        Height="34"
+                                        Padding="8,0"
+                                        Margin="2,0,0,0"
+                                        ToolTip="Export a media file as MP4, MKV, WebM or MOV with codec, resolution and compression options"
+                                        Click="ConvertButton_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="M4,8 H19 M15,4 L19,8 L15,12 M20,16 H5 M9,12 L5,16 L9,20"
+                                              Style="{StaticResource IconStroke}"
+                                              StrokeThickness="1.5"
+                                              Width="15"
+                                              Height="15"
+                                              VerticalAlignment="Center" />
+                                        <TextBlock Text="Export" FontSize="12" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                    </StackPanel>
+                                </Button>
+
+                                <!-- Separator gap: content tools end here; screen and app controls follow. -->
+                                <Button x:Name="MiniButton"
+                                        Style="{StaticResource TransportButton}"
+                                        Width="34"
+                                        Height="34"
+                                        Margin="16,0,0,0"
+                                        ToolTip="Mini-player (Ctrl+M)"
+                                        Click="MiniButton_Click">
+                                    <Path Data="{StaticResource IconMini}"
+                                          Style="{StaticResource IconStroke}"
+                                          StrokeThickness="1.5"
+                                          Width="15"
+                                          Height="15" />
+                                </Button>
+
+                                <Button x:Name="FullscreenButton"
+                                        Style="{StaticResource TransportButton}"
+                                        Margin="2,0,0,0"
+                                        ToolTip="Fullscreen (F)"
+                                        Click="FullscreenButton_Click">
+                                    <Path x:Name="FullscreenIcon"
+                                          Data="{StaticResource IconFullscreen}"
+                                          Style="{StaticResource IconStroke}"
+                                          StrokeThickness="1.6"
+                                          Width="17"
+                                          Height="17" />
+                                </Button>
+
+                                <Button x:Name="SettingsButton"
+                                        AutomationProperties.AutomationId="SettingsButton"
+                                        Style="{StaticResource TransportButton}"
+                                        Margin="2,0,0,0"
+                                        ToolTip="Settings"
+                                        Click="SettingsButton_Click">
+                                    <Path Data="{StaticResource IconSettings}"
+                                          Style="{StaticResource IconStroke}"
+                                          StrokeThickness="1.45"
+                                          Width="18"
+                                          Height="18" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- ============ QUEUE SIDEBAR ============ -->
+                <Border x:Name="QueueSidebar"
+                        Grid.Row="1"
+                        Grid.RowSpan="5"
+                        Grid.Column="1"
+                        Width="316"
+                        Visibility="Collapsed"
+                        Background="{StaticResource CarbonBrush}"
+                        BorderBrush="{StaticResource SlateBrush}"
+                        BorderThickness="1,0,0,0"
+                        AllowDrop="True"
+                        DragOver="QueueSidebar_DragOver"
+                        DragLeave="QueueSidebar_DragLeave"
+                        Drop="QueueSidebar_Drop">
+                    <Grid Margin="14,14,12,14">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource SectionTitleText}" Text="Queue" VerticalAlignment="Center" />
+                                <TextBlock x:Name="QueueSidebarCountText"
+                                           Style="{StaticResource HintText}"
+                                           Margin="9,0,0,0"
+                                           VerticalAlignment="Center"
+                                           Text="Empty" />
+                            </StackPanel>
+                            <Button x:Name="QueueSidebarDockButton"
+                                    Grid.Column="1"
+                                    Style="{StaticResource TransportButton}"
+                                    Width="28"
+                                    Height="28"
+                                    Margin="0,0,4,0"
+                                    ToolTip="Move the queue sidebar to the left side"
+                                    Click="QueueSidebarDock_Click">
+                                <Path x:Name="QueueSidebarDockIcon"
+                                      Data="{StaticResource IconSidebarLeft}"
+                                      Style="{StaticResource IconStroke}"
+                                      StrokeThickness="1.4"
+                                      Width="14"
+                                      Height="14" />
+                            </Button>
+                            <Button Grid.Column="2"
+                                    Style="{StaticResource TransportButton}"
+                                    Width="28"
+                                    Height="28"
+                                    ToolTip="Close the queue sidebar"
+                                    Click="QueueSidebarClose_Click">
+                                <Path Data="{StaticResource IconClose}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="13" Height="13" />
+                            </Button>
+                        </Grid>
+
+                        <TextBlock Grid.Row="1"
+                                   Style="{StaticResource HintText}"
+                                   Margin="0,7,0,8"
+                                   Text="Press Play on a row to switch to it. Drag rows to reorder them. Drop videos anywhere in this sidebar to add them to the queue. Drag its inner edge to change the width." />
+
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <controls:QueueListPanel x:Name="QueueSidebarList" Margin="0,0,4,0" />
+                        </ScrollViewer>
+
+                        <StackPanel Grid.Row="3" Margin="0,10,0,0">
+                            <Border Style="{StaticResource Hairline}" Margin="0,0,0,9" />
+                            <Grid Margin="0,0,0,9">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="QueueRepeatButton"
+                                        Grid.Column="0"
+                                        Style="{StaticResource DenseButton}"
+                                        Height="30"
+                                        HorizontalContentAlignment="Center"
+                                        Click="QueueRepeatButton_Click"
+                                        ToolTip="Repeat the queue: off, all items, or one item">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{StaticResource IconLoop}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="14" Height="14" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="QueueRepeatText" Text="Repeat: off" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="11.5" />
+                                    </StackPanel>
+                                </Button>
+                                <ToggleButton x:Name="QueueShuffleButton"
+                                              Grid.Column="1"
+                                              Style="{StaticResource ToggleDense}"
+                                              Height="30"
+                                              Margin="6,0,0,0"
+                                              HorizontalContentAlignment="Center"
+                                              ToolTip="Shuffle: play queue items in random order (automatic advance only)"
+                                              Click="QueueShuffleButton_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{StaticResource IconShuffle}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="14" Height="14" VerticalAlignment="Center" />
+                                        <TextBlock Text="Shuffle" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="11.5" />
+                                    </StackPanel>
+                                </ToggleButton>
+                            </Grid>
+                            <CheckBox x:Name="PlaylistModeCheck"
+                                      Style="{StaticResource DarkCheckBox}"
+                                      Content="Load full playlists from links"
+                                      ToolTip="Off: a playlist link loads one video. On: every item in the playlist link joins this queue." />
+                            <TextBlock Style="{StaticResource HintText}"
+                                       Margin="0,5,0,0"
+                                       Text="Applies to new streaming-site links. Off loads one video from a playlist link. On adds every item in the playlist link to this queue." />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Drag this edge (where the sidebar meets the video area) to resize the queue sidebar. -->
+                <Border x:Name="QueueSidebarResizeGrip"
+                        Grid.Row="1"
+                        Grid.RowSpan="5"
+                        Grid.Column="1"
+                        Width="7"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Stretch"
+                        Background="Transparent"
+                        Cursor="SizeWE"
+                        ToolTip="Drag to resize the queue sidebar"
+                        Visibility="Collapsed"
+                        MouseLeftButtonDown="QueueSidebarGrip_MouseLeftButtonDown"
+                        MouseMove="QueueSidebarGrip_MouseMove"
+                        MouseLeftButtonUp="QueueSidebarGrip_MouseLeftButtonUp"
+                        LostMouseCapture="QueueSidebarGrip_LostMouseCapture" />
+                <!-- ============ EDITOR BOTTOM DOCK: TIMELINE + LAYERS + TOOL ROW (ONLY IN EDITOR MODE) ============ -->
+                <Border x:Name="EditorTimelineBar"
+                        Grid.Row="5"
+                        Grid.Column="0"
+                        Grid.ColumnSpan="2"
+                        Visibility="Collapsed"
+                        Background="{StaticResource CarbonBrush}"
+                        BorderBrush="{StaticResource SlateBrush}"
+                        BorderThickness="0,1,0,0"
+                        Padding="10,8,10,8">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="6" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border x:Name="EditorTimelineResizeGrip"
+                                Grid.Row="0"
+                                Height="8"
+                                Margin="-6,-5,-6,0"
+                                VerticalAlignment="Top"
+                                Background="Transparent"
+                                Cursor="SizeNS"
+                                ToolTip="Drag to resize the timeline panel"
+                                MouseLeftButtonDown="EditorTimelineResizeGrip_MouseLeftButtonDown"
+                                MouseMove="EditorTimelineResizeGrip_MouseMove"
+                                MouseLeftButtonUp="EditorTimelineResizeGrip_MouseLeftButtonUp"
+                                LostMouseCapture="EditorTimelineResizeGrip_LostMouseCapture" />
+                        <Grid Grid.Row="1">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                        <Border Grid.Row="0"
+                                Background="#0E1116"
+                                BorderBrush="{StaticResource SlateBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Margin="0,0,0,6">
+                            <ScrollViewer x:Name="EditorTimelineOuterScroll"
+                                          Height="198"
+                                          VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled"
+                                          PanningMode="None"
+                                          Focusable="False"
+                                          MouseWheel="EditorTimelineOuterScroll_MouseWheel">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="136" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0"
+                                            Background="#0B0E12"
+                                            BorderBrush="{StaticResource SlateBrush}"
+                                            BorderThickness="0,0,1,0"
+                                            ClipToBounds="True">
+                                        <StackPanel x:Name="EditorTrackHeaders" VerticalAlignment="Top" />
+                                    </Border>
+                                    <ScrollViewer x:Name="EditorTimelineScroll"
+                                                  Grid.Column="1"
+                                                  HorizontalScrollBarVisibility="Auto"
+                                                  VerticalScrollBarVisibility="Disabled"
+                                                  PanningMode="None"
+                                                  Focusable="False"
+                                                  MouseWheel="EditorTimelineScroll_MouseWheel"
+                                                  SizeChanged="EditorTimelineScroll_SizeChanged">
+                                        <controls:EditorTimeline x:Name="EditorTimeline" VerticalAlignment="Top" HorizontalAlignment="Left" />
+                                    </ScrollViewer>
+                                </Grid>
+                            </ScrollViewer>
+                        </Border>
+
+                        <!-- Icon-only tool row. Every button explains itself on hover. -->
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="EditorPlayPauseButton"
+                                        Style="{StaticResource CircleAccentButton}"
+                                        Width="32"
+                                        Height="32"
+                                        ToolTip="Play / Pause (Space)"
+                                        Click="EditorPlayPauseButton_Click">
+                                    <Grid Width="14" Height="14">
+                                        <Path x:Name="EditorPlayIcon" Data="{StaticResource IconPlay}" Fill="{DynamicResource InkBrush}" Width="12" Height="13" Stretch="Uniform" Margin="2,0,0,0" />
+                                        <Path x:Name="EditorPauseIcon" Data="{StaticResource IconPause}" Fill="{DynamicResource InkBrush}" Width="11" Height="11" Stretch="Uniform" Visibility="Collapsed" />
+                                    </Grid>
+                                </Button>
+                                <ToggleButton x:Name="EditorTransportPreviewButton"
+                                              Style="{StaticResource EditorToolToggle}"
+                                              Margin="4,0,0,0"
+                                              ToolTip="Preview clip loop (P)"
+                                              Click="EditorPreviewClipButton_Click">
+                                    <Path Data="{StaticResource IconReplay}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="16" Height="16" />
+                                </ToggleButton>
+                                <Border Style="{StaticResource EditorToolSeparator}" />
+                                <TextBlock x:Name="EditorTimeText" Text="00:00.000" FontFamily="{StaticResource MonoFont}" FontSize="11.5" Foreground="{StaticResource PaperBrush}" VerticalAlignment="Center" Margin="1,0,0,0" />
+                                <TextBlock Text="/" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource AshBrush}" Margin="4,0,4,0" VerticalAlignment="Center" />
+                                <TextBlock x:Name="EditorDurationText" Text="00:00.000" FontFamily="{StaticResource MonoFont}" FontSize="11.5" Foreground="{StaticResource FogBrush}" VerticalAlignment="Center" />
+                                <Border Style="{StaticResource EditorToolSeparator}" />
+                                <ToggleButton x:Name="EditorClipToolButton"
+                                              Style="{StaticResource EditorToolToggle}"
+                                              ToolTip="Clip tool — make a new clip, then copy, paste, split or preview it"
+                                              Click="EditorClipToolButton_Click">
+                                    <Path Data="{StaticResource IconFilm}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="16" Height="16" />
+                                </ToggleButton>
+                                <Button x:Name="EditorSetInButton"
+                                        Style="{StaticResource EditorToolButton}"
+                                        ToolTip="Set the selected clip's start at the playhead (I) — select a clip first"
+                                        Click="EditorSetInButton_Click">
+                                    <Path Data="{StaticResource IconMarkIn}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="15" Height="15" />
+                                </Button>
+                                <Button x:Name="EditorSetOutButton"
+                                        Style="{StaticResource EditorToolButton}"
+                                        ToolTip="Set the selected clip's end at the playhead (O) — select a clip first"
+                                        Click="EditorSetOutButton_Click">
+                                    <Path Data="{StaticResource IconMarkOut}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="15" Height="15" />
+                                </Button>
+                                <Button x:Name="EditorSplitButton"
+                                        Style="{StaticResource EditorToolButton}"
+                                        ToolTip="Split the selected clip or main video part at the playhead (S)"
+                                        Click="EditorSplitButton_Click">
+                                    <Path Data="{StaticResource IconSplit}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="15" Height="15" />
+                                </Button>
+                                <Button x:Name="EditorDeleteClipButton"
+                                        Style="{StaticResource EditorToolButton}"
+                                        ToolTip="Delete the selected clip (Delete)"
+                                        Click="EditorDeleteClipButton_Click">
+                                    <Path Data="{StaticResource IconTrash}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="15" Height="15" />
+                                </Button>
+                                <Button x:Name="EditorCopyClipButton"
+                                        Style="{StaticResource EditorToolButton}"
+                                        ToolTip="Copy the selected clip (Ctrl+C)"
+                                        Click="EditorCopyClipButton_Click">
+                                    <Path Data="{StaticResource IconCopy}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="15" Height="15" />
+                                </Button>
+                                <Button x:Name="EditorPasteClipButton"
+                                        Style="{StaticResource EditorToolButton}"
+                                        ToolTip="Paste the copied clip at the playhead (Ctrl+V)"
+                                        Click="EditorPasteClipButton_Click">
+                                    <Path Data="{StaticResource IconPaste}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="15" Height="15" />
+                                </Button>
+                                <Border Style="{StaticResource EditorToolSeparator}" />
+                                <Button x:Name="EditorUndoButton"
+                                        Style="{StaticResource EditorToolButton}"
+                                        ToolTip="Undo the last change (Ctrl+Z)"
+                                        Click="EditorUndoButton_Click">
+                                    <Path Data="{StaticResource IconUndo}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="16" Height="16" />
+                                </Button>
+                                <Button x:Name="EditorRedoButton"
+                                        Style="{StaticResource EditorToolButton}"
+                                        ToolTip="Redo the last undone change (Ctrl+Y or Ctrl+Shift+Z)"
+                                        Click="EditorRedoButton_Click">
+                                    <Path Data="{StaticResource IconRedo}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="16" Height="16" />
+                                </Button>
+                                <Border Style="{StaticResource EditorToolSeparator}" />
+                                <Button x:Name="EditorAddVideoLayerButton"
+                                        Style="{StaticResource EditorToolButton}"
+                                        ToolTip="Add video layer — a picture-in-picture video (and its sound) at the playhead"
+                                        Click="EditorAddVideoLayerButton_Click">
+                                    <Path Data="{StaticResource IconAddVideoLayer}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="16" Height="16" />
+                                </Button>
+                                <Button x:Name="EditorAddAudioLayerButton"
+                                        Style="{StaticResource EditorToolButton}"
+                                        ToolTip="Add audio layer — music or sound at the playhead"
+                                        Click="EditorAddAudioLayerButton_Click">
+                                    <Path Data="{StaticResource IconAddAudioLayer}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="16" Height="16" />
+                                </Button>
+                                <Button x:Name="EditorAddTextLayerButton"
+                                        Style="{StaticResource EditorToolButton}"
+                                        ToolTip="Add text layer — a title over the video at the playhead"
+                                        Click="EditorAddTextLayerButton_Click">
+                                    <Path Data="{StaticResource IconAddTextLayer}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="16" Height="16" />
+                                </Button>
+                                <Button x:Name="EditorRemoveLayerButton"
+                                        Style="{StaticResource EditorToolButton}"
+                                        ToolTip="Remove the selected layer (Delete)"
+                                        Click="EditorRemoveLayerButton_Click">
+                                    <Path Data="{StaticResource IconMinusLayer}" Style="{StaticResource IconStroke}" StrokeThickness="1.6" Width="15" Height="15" />
+                                </Button>
+                                <Border Style="{StaticResource EditorToolSeparator}" />
+                                <Button x:Name="EditorZoomOutButton"
+                                        Style="{StaticResource EditorToolButton}"
+                                        ToolTip="Zoom out (-)"
+                                        Click="EditorZoomOut_Click">
+                                    <Path Data="{StaticResource IconZoomOut}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="15" Height="15" />
+                                </Button>
+                                <Button x:Name="EditorZoomFitButton"
+                                        Style="{StaticResource EditorToolButton}"
+                                        ToolTip="Fit the whole video in the timeline (0)"
+                                        Click="EditorZoomFit_Click">
+                                    <Path Data="{StaticResource IconFit}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="15" Height="15" />
+                                </Button>
+                                <Button x:Name="EditorZoomInButton"
+                                        Style="{StaticResource EditorToolButton}"
+                                        ToolTip="Zoom in (+)"
+                                        Click="EditorZoomIn_Click">
+                                    <Path Data="{StaticResource IconZoomIn}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="15" Height="15" />
+                                </Button>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="EditorMuteButton"
+                                        Style="{StaticResource EditorToolButton}"
+                                        Width="28"
+                                        ToolTip="Mute / Unmute (M)"
+                                        Click="EditorMuteButton_Click">
+                                    <Viewbox Width="17" Height="17">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Data="{StaticResource IconSpeaker}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Control}}}" />
+                                            <Path x:Name="EditorVolumeWavesIcon" Data="{StaticResource IconVolumeWaves}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Control}}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                            <Path x:Name="EditorMuteCrossIcon" Data="{StaticResource IconMuteCross}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Control}}}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Collapsed" />
+                                        </Canvas>
+                                    </Viewbox>
+                                </Button>
+                                <Slider x:Name="EditorVolumeSlider"
+                                        Style="{StaticResource VolumeSlider}"
+                                        Width="64"
+                                        Margin="2,0,0,0"
+                                        Maximum="300"
+                                        ToolTip="Volume (0–300%)"
+                                        ValueChanged="EditorVolumeSlider_ValueChanged" />
+                                <TextBlock x:Name="EditorVolumeText"
+                                           Text="100%"
+                                           FontFamily="{StaticResource MonoFont}"
+                                           FontSize="10.5"
+                                           Foreground="{StaticResource FogBrush}"
+                                           Width="36"
+                                           TextAlignment="Right"
+                                           VerticalAlignment="Center"
+                                           Margin="3,0,0,0" />
+                                <Border Style="{StaticResource EditorToolSeparator}" />
+                                <Button x:Name="EditorSaveVideoButton"
+                                        Style="{StaticResource EditorToolButton}"
+                                        ToolTip="Save video — store clips and layers in the Spektor cache for this video"
+                                        Click="EditorSaveVideoButton_Click">
+                                    <Path Data="{StaticResource IconSave}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="16" Height="16" />
+                                </Button>
+                                <Button x:Name="EditorExportClipButton"
+                                        Style="{StaticResource EditorExportToolButton}"
+                                        ToolTip="Export clip… — choose file type, resolution, codec, quality and audio"
+                                        Click="EditorExportClipButton_Click">
+                                    <Path Data="{StaticResource IconExport}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="16" Height="16" />
+                                </Button>
+                                <Button x:Name="EditorExportAllButton"
+                                        Style="{StaticResource EditorToolButton}"
+                                        ToolTip="Export all clips…"
+                                        Click="EditorExportAllButton_Click">
+                                    <Path Data="{StaticResource IconExportAll}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="16" Height="16" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- ============ EDITOR PROPERTIES PANEL (ONLY IN EDITOR MODE) ============ -->
+                <Border x:Name="EditorSidePanel"
+                        Grid.Row="2"
+                        Grid.Column="0"
+                        Width="300"
+                        HorizontalAlignment="Right"
+                        Visibility="Collapsed"
+                        Background="{StaticResource CarbonBrush}"
+                        BorderBrush="{StaticResource SlateBrush}"
+                        BorderThickness="1,0,0,0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Border Grid.Row="0" Padding="14,11,12,10" BorderBrush="{StaticResource SlateBrush}" BorderThickness="0,0,0,1">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource SectionTitleText}" Text="Properties" VerticalAlignment="Center" />
+                                <TextBlock x:Name="EditorPropertiesContextText" Grid.Column="1" Style="{StaticResource HintText}" Text="Nothing selected" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="92" Margin="0,0,6,0" />
+                                <Button x:Name="EditorDeselectButton" Grid.Column="2" Content="Deselect" Style="{StaticResource DenseButton}" Height="24" Padding="8,0" Visibility="Collapsed" Click="EditorDeselectButton_Click" ToolTip="Clear the selection so you can click another object (Esc)" />
+                            </Grid>
+                        </Border>
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="9,9,9,4">
+                                <!-- Shown when no clip or layer is selected. -->
+                                <StackPanel x:Name="EditorNothingSelectedPanel" Margin="5,16,5,6">
+                                    <TextBlock Style="{StaticResource SectionTitleText}" Text="Nothing selected" />
+                                    <TextBlock Style="{StaticResource HintText}" Margin="0,6,0,0" TextWrapping="Wrap" Text="Select the main video, a clip, or a layer on the timeline to see its properties here." />
+                                    <TextBlock Style="{StaticResource HintText}" Margin="0,7,0,0" TextWrapping="Wrap" Text="Click empty timeline space or press Esc to clear a selection." />
+                                </StackPanel>
+
+                                <!-- Main video properties: the source bar on the main track. -->
+                                <StackPanel x:Name="EditorMainPanel" Visibility="Collapsed">
+                                    <TextBlock x:Name="EditorMainPanelTitleText" Style="{StaticResource SectionTitleText}" Text="Main video" Margin="3,2,0,2" />
+                                    <TextBlock x:Name="EditorMainHintText" Style="{StaticResource HintText}" Margin="3,0,0,9" TextWrapping="Wrap" Text="Drag the bar to slide it, drag its edges to trim it, or split it at the playhead." />
+                                    <Border Background="#0E1116" BorderBrush="{StaticResource SlateBrush}" BorderThickness="1" CornerRadius="7" Padding="11,10,11,12" Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <TextBlock x:Name="EditorMainNameText" Foreground="{StaticResource PaperBrush}" FontSize="12" FontWeight="SemiBold" Text="Main video" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock x:Name="EditorMainRangeText" Style="{StaticResource StatusMonoText}" Margin="0,4,0,0" Text="00:00.000 – 00:00.000" />
+                                            <TextBlock Style="{StaticResource FieldLabelText}" Text="Start and end (seconds)" Margin="0,10,0,0" />
+                                            <Grid Margin="0,7,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                                                    <TextBlock Style="{StaticResource HintText}" Text="Start" Margin="0,0,0,3" />
+                                                    <TextBox x:Name="EditorMainStartBox" Style="{StaticResource DarkTextBox}" Height="30" Tag="0.000" LostFocus="EditorMainTimeBox_LostFocus" KeyDown="EditorMainTimeBox_KeyDown" ToolTip="Main video part start in seconds" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Margin="4,0,0,0">
+                                                    <TextBlock Style="{StaticResource HintText}" Text="End" Margin="0,0,0,3" />
+                                                    <TextBox x:Name="EditorMainEndBox" Style="{StaticResource DarkTextBox}" Height="30" Tag="0.000" LostFocus="EditorMainTimeBox_LostFocus" KeyDown="EditorMainTimeBox_KeyDown" ToolTip="Main video part end in seconds" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <TextBlock x:Name="EditorMainDurationText" Style="{StaticResource StatusMonoText}" Margin="0,8,0,0" Text="Length 0.000 s" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- Clip properties: only shown when a saved clip exists and is selected. -->
+                                <StackPanel x:Name="EditorClipPanel" Visibility="Collapsed">
+                                    <TextBlock x:Name="EditorClipPanelTitleText" Style="{StaticResource SectionTitleText}" Text="Clip" Margin="3,2,0,2" />
+                                    <TextBlock x:Name="EditorClipPropsHintText" Style="{StaticResource HintText}" Margin="3,0,0,9" TextWrapping="Wrap" Text="Clip properties." />
+                                    <Border Background="#0E1116" BorderBrush="{StaticResource SlateBrush}" BorderThickness="1" CornerRadius="7" Padding="11,10,11,12" Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <TextBlock Style="{StaticResource FieldLabelText}" Text="Clip start and end (seconds)" />
+                                            <Grid Margin="0,7,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                                                    <TextBlock Style="{StaticResource HintText}" Text="Start" Margin="0,0,0,3" />
+                                                    <TextBox x:Name="EditorClipStartBox" Style="{StaticResource DarkTextBox}" Height="30" Tag="0.000" LostFocus="EditorClipTimeBox_LostFocus" KeyDown="EditorClipTimeBox_KeyDown" ToolTip="Clip start in seconds" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Margin="4,0,0,0">
+                                                    <TextBlock Style="{StaticResource HintText}" Text="End" Margin="0,0,0,3" />
+                                                    <TextBox x:Name="EditorClipEndBox" Style="{StaticResource DarkTextBox}" Height="30" Tag="0.000" LostFocus="EditorClipTimeBox_LostFocus" KeyDown="EditorClipTimeBox_KeyDown" ToolTip="Clip end in seconds" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <TextBlock x:Name="EditorClipDurationText" Style="{StaticResource StatusMonoText}" Margin="0,8,0,0" Text="Length 0.000 s" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border x:Name="EditorCropSection" Background="#0E1116" BorderBrush="{StaticResource SlateBrush}" BorderThickness="1" CornerRadius="7" Padding="11,10,11,12" Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <TextBlock Style="{StaticResource FieldLabelText}" Text="Crop and framing" Margin="0,0,0,6" />
+                                            <TextBlock Style="{StaticResource FieldLabelText}" Text="Aspect" Margin="0,0,0,5" />
+                                            <WrapPanel>
+                                                <ToggleButton x:Name="EditorAspectOriginal" Style="{StaticResource ToggleDense}" Content="Original" Margin="0,0,5,5" Click="EditorAspectChip_Click" ToolTip="Keep the full frame shape" />
+                                                <ToggleButton x:Name="EditorAspect16x9" Style="{StaticResource ToggleDense}" Content="16:9" Margin="0,0,5,5" Click="EditorAspectChip_Click" ToolTip="Widescreen 16:9 crop" />
+                                                <ToggleButton x:Name="EditorAspect9x16" Style="{StaticResource ToggleDense}" Content="9:16" Margin="0,0,5,5" Click="EditorAspectChip_Click" ToolTip="Vertical 9:16 crop for short videos" />
+                                                <ToggleButton x:Name="EditorAspect1x1" Style="{StaticResource ToggleDense}" Content="1:1" Margin="0,0,5,5" Click="EditorAspectChip_Click" ToolTip="Square 1:1 crop" />
+                                                <ToggleButton x:Name="EditorAspectFree" Style="{StaticResource ToggleDense}" Content="Free" Margin="0,0,5,5" Click="EditorAspectChip_Click" ToolTip="Drag any crop box shape (export uses the original frame)" />
+                                            </WrapPanel>
+                                            <TextBlock Style="{StaticResource FieldLabelText}" Text="Framing" Margin="0,4,0,5" />
+                                            <WrapPanel>
+                                                <ToggleButton x:Name="EditorFramingCrop" Style="{StaticResource ToggleDense}" Content="Crop" Margin="0,0,5,5" Click="EditorFramingChip_Click" ToolTip="Keep only the crop box" />
+                                                <ToggleButton x:Name="EditorFramingBlur" Style="{StaticResource ToggleDense}" Content="Blur fill" Margin="0,0,5,5" Click="EditorFramingChip_Click" ToolTip="Fit the crop box in the frame with a blurred background" />
+                                                <ToggleButton x:Name="EditorFramingBlack" Style="{StaticResource ToggleDense}" Content="Black bars" Margin="0,0,5,5" Click="EditorFramingChip_Click" ToolTip="Fit the crop box in the frame with black bars" />
+                                            </WrapPanel>
+                                            <Grid x:Name="EditorCropViewSwitch" Margin="0,2,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <ToggleButton x:Name="EditorAdjustButton" Grid.Column="0" Style="{StaticResource ToggleDense}" Content="Adjust box" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="EditorAdjustButton_Click" ToolTip="Show the full frame and drag the crop box" />
+                                                <ToggleButton x:Name="EditorPreviewViewButton" Grid.Column="1" Style="{StaticResource ToggleDense}" Content="Preview" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="6,0,0,0" Click="EditorPreviewViewButton_Click" ToolTip="Show the live cropped result" />
+                                            </Grid>
+                                            <TextBlock x:Name="EditorBoxText" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource FogBrush}" Margin="0,8,0,0" Text="Crop 1920 × 1080" TextWrapping="Wrap" />
+                                            <TextBlock x:Name="EditorCropHintText" Style="{StaticResource HintText}" Margin="0,5,0,0" TextWrapping="Wrap" Text="Drag the box on the video. Free needs no aspect ratio. Blur fill and black bars need 16:9, 9:16 or 1:1." />
+                                        </StackPanel>
+                                    </Border>
+
+                                </StackPanel>
+
+                                <!-- Video layer properties -->
+                                <StackPanel x:Name="EditorVideoPanel" Visibility="Collapsed">
+                                    <TextBlock Style="{StaticResource SectionTitleText}" Text="Video layer" Margin="3,2,0,8" />
+                                    <Border Background="#0E1116" BorderBrush="{StaticResource SlateBrush}" BorderThickness="1" CornerRadius="7" Padding="11,10,11,12" Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <StackPanel x:Name="EditorPipSection">
+                                                <TextBlock Style="{StaticResource FieldLabelText}" Text="Selected video layer" Margin="0,0,0,2" />
+                                                <TextBlock x:Name="EditorPipLayerNameText" Foreground="{StaticResource PaperBrush}" FontSize="12" FontWeight="SemiBold" Text="Video 1" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock x:Name="EditorVideoSourceText" Style="{StaticResource HintText}" Margin="0,3,0,0" Text="" TextWrapping="Wrap" />
+                                                <TextBlock Style="{StaticResource FieldLabelText}" Text="Placement" Margin="0,9,0,5" />
+                                                <WrapPanel>
+                                                    <ToggleButton x:Name="EditorPipTopLeft" Style="{StaticResource ToggleDense}" Content="↖ Top left" Margin="0,0,5,5" Click="EditorPipChip_Click" ToolTip="Pin the video layer to the top left corner" />
+                                                    <ToggleButton x:Name="EditorPipTopRight" Style="{StaticResource ToggleDense}" Content="↗ Top right" Margin="0,0,5,5" Click="EditorPipChip_Click" ToolTip="Pin the video layer to the top right corner" />
+                                                    <ToggleButton x:Name="EditorPipCenter" Style="{StaticResource ToggleDense}" Content="Center" Margin="0,0,5,5" Click="EditorPipChip_Click" ToolTip="Center the video layer in the frame" />
+                                                    <ToggleButton x:Name="EditorPipBottomLeft" Style="{StaticResource ToggleDense}" Content="↙ Bottom left" Margin="0,0,5,5" Click="EditorPipChip_Click" ToolTip="Pin the video layer to the bottom left corner" />
+                                                    <ToggleButton x:Name="EditorPipBottomRight" Style="{StaticResource ToggleDense}" Content="↘ Bottom right" Margin="0,0,5,5" Click="EditorPipChip_Click" ToolTip="Pin the video layer to the bottom right corner" />
+                                                </WrapPanel>
+                                                <TextBlock Style="{StaticResource FieldLabelText}" Text="Picture size" Margin="0,5,0,5" />
+                                                <WrapPanel>
+                                                    <ToggleButton x:Name="EditorPipSmall" Style="{StaticResource ToggleDense}" Content="Small 20%" Margin="0,0,5,5" Click="EditorPipChip_Click" ToolTip="Video layer takes 20% of the frame width" />
+                                                    <ToggleButton x:Name="EditorPipMedium" Style="{StaticResource ToggleDense}" Content="Medium 30%" Margin="0,0,5,5" Click="EditorPipChip_Click" ToolTip="Video layer takes 30% of the frame width" />
+                                                    <ToggleButton x:Name="EditorPipLarge" Style="{StaticResource ToggleDense}" Content="Large 40%" Margin="0,0,5,5" Click="EditorPipChip_Click" ToolTip="Video layer takes 40% of the frame width" />
+                                                </WrapPanel>
+                                                <ToggleButton x:Name="EditorPipHiddenToggle" Style="{StaticResource ToggleDense}" Content="Hide picture" Margin="0,3,0,0" Click="EditorPipHiddenToggle_Click" ToolTip="Keep this layer's sound but hide its picture in preview and export" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- Audio properties: master volume + selected layer sound and effects -->
+                                <StackPanel x:Name="EditorAudioPanel" Visibility="Collapsed">
+                                    <TextBlock Style="{StaticResource SectionTitleText}" Text="Audio" Margin="3,2,0,8" />
+                                    <Border Background="#0E1116" BorderBrush="{StaticResource SlateBrush}" BorderThickness="1" CornerRadius="7" Padding="11,10,11,12" Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <TextBlock Style="{StaticResource FieldLabelText}" Text="Master volume" Margin="0,0,0,5" />
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Button x:Name="EditorMasterMuteButton" Grid.Column="0" Style="{StaticResource EditorToolButton}" Margin="0" ToolTip="Mute / Unmute master (M)" Click="EditorMasterMuteButton_Click">
+                                                    <Viewbox Width="17" Height="17">
+                                                        <Canvas Width="24" Height="24">
+                                                            <Path Data="{StaticResource IconSpeaker}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Control}}}" />
+                                                            <Path x:Name="EditorMasterVolumeWavesIcon" Data="{StaticResource IconVolumeWaves}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Control}}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                                            <Path x:Name="EditorMasterMuteCrossIcon" Data="{StaticResource IconMuteCross}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Control}}}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Collapsed" />
+                                                        </Canvas>
+                                                    </Viewbox>
+                                                </Button>
+                                                <Slider x:Name="EditorMasterVolumeSlider" Grid.Column="1" Style="{StaticResource VolumeSlider}" Maximum="300" Margin="4,0,0,0" VerticalAlignment="Center" ToolTip="Master volume (0–300%)" ValueChanged="EditorMasterVolumeSlider_ValueChanged" />
+                                                <TextBlock x:Name="EditorMasterVolumeText" Grid.Column="2" Text="100%" FontFamily="{StaticResource MonoFont}" FontSize="10.5" Foreground="{StaticResource FogBrush}" Width="38" TextAlignment="Right" VerticalAlignment="Center" Margin="4,0,0,0" />
+                                            </Grid>
+
+                                            <Border Style="{StaticResource Hairline}" Margin="0,11,0,10" />
+
+                                            <StackPanel x:Name="EditorLayerAudioSection">
+                                                <TextBlock Style="{StaticResource FieldLabelText}" Text="Layer sound" Margin="0,0,0,2" />
+                                                <TextBlock x:Name="EditorLayerAudioNameText" Foreground="{StaticResource PaperBrush}" FontSize="12" FontWeight="SemiBold" Text="Audio 1" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock x:Name="EditorAudioSourceText" Style="{StaticResource HintText}" Margin="0,3,0,0" Text="" TextWrapping="Wrap" />
+                                                <TextBlock Style="{StaticResource FieldLabelText}" Text="Layer volume" Margin="0,9,0,5" />
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Slider x:Name="EditorLayerVolumeSlider" Grid.Column="0" Style="{StaticResource VolumeSlider}" Minimum="0" Maximum="200" VerticalAlignment="Center" ToolTip="Volume for this layer alone (0–200%)" ValueChanged="EditorLayerVolumeSlider_ValueChanged" PreviewMouseLeftButtonUp="EditorLayerVolumeSlider_GestureEnd" LostMouseCapture="EditorLayerVolumeSlider_GestureEnd" KeyUp="EditorLayerVolumeSlider_GestureEnd" />
+                                                    <TextBlock x:Name="EditorLayerVolumeText" Grid.Column="1" Text="100%" FontFamily="{StaticResource MonoFont}" FontSize="10.5" Foreground="{StaticResource FogBrush}" Width="38" TextAlignment="Right" VerticalAlignment="Center" Margin="4,0,0,0" />
+                                                </Grid>
+                                                <ToggleButton x:Name="EditorLayerMuteToggle" Style="{StaticResource ToggleDense}" Content="Mute layer" Margin="0,8,0,0" Click="EditorLayerMuteToggle_Click" ToolTip="Silence this layer in preview and export" />
+
+                                                <Border Style="{StaticResource Hairline}" Margin="0,11,0,10" />
+                                                <TextBlock Style="{StaticResource FieldLabelText}" Text="Effects (open-source ffmpeg filters)" Margin="0,0,0,6" />
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0" Margin="0,0,5,0">
+                                                        <TextBlock Style="{StaticResource HintText}" Text="Speed (0.50–2.00×)" Margin="0,0,0,3" />
+                                                        <TextBox x:Name="EditorLayerSpeedBox" Style="{StaticResource DarkTextBox}" Height="30" Tag="1.00" LostFocus="EditorLayerSpeedBox_LostFocus" KeyDown="EditorLayerFxBox_KeyDown" ToolTip="Playback speed for this layer: 0.50× to 2.00×" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Margin="5,0,0,0">
+                                                        <TextBlock Style="{StaticResource HintText}" Text="Pitch (−12 to +12 semitones)" Margin="0,0,0,3" />
+                                                        <TextBox x:Name="EditorLayerPitchBox" Style="{StaticResource DarkTextBox}" Height="30" Tag="0" LostFocus="EditorLayerPitchBox_LostFocus" KeyDown="EditorLayerFxBox_KeyDown" ToolTip="Pitch shift in semitones: −12 to +12" />
+                                                    </StackPanel>
+                                                </Grid>
+                                                <TextBlock Style="{StaticResource HintText}" Text="Filter" Margin="0,9,0,4" />
+                                                <ComboBox x:Name="EditorLayerFilterBox" Style="{StaticResource DarkComboBox}" Height="30" DisplayMemberPath="Label" SelectionChanged="EditorLayerFilterBox_SelectionChanged" ToolTip="Basic sound filter for this layer" />
+                                                <TextBlock Style="{StaticResource HintText}" Margin="0,7,0,0" TextWrapping="Wrap" Text="Speed changes the layer's playback rate. Pitch shifts its sound. Filters and effects run in preview and export; the source file is never changed." />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- Text layer properties: pixel-precise -->
+                                <StackPanel x:Name="EditorTextPanel" Visibility="Collapsed">
+                                    <TextBlock Style="{StaticResource SectionTitleText}" Text="Text object" Margin="3,2,0,8" />
+                                    <Border Background="#0E1116" BorderBrush="{StaticResource SlateBrush}" BorderThickness="1" CornerRadius="7" Padding="11,10,11,12" Margin="0,0,0,8">
+                                        <StackPanel x:Name="EditorTextLayerSection">
+                                            <TextBlock x:Name="EditorTextLayerNameText" Foreground="{StaticResource PaperBrush}" FontSize="12" FontWeight="SemiBold" Text="Text 1" Margin="0,0,0,2" />
+                                            <TextBlock Style="{StaticResource FieldLabelText}" Text="Words" Margin="0,9,0,5" />
+                                            <TextBox x:Name="EditorLayerTextBox" Style="{StaticResource DarkTextBox}" Tag="Type the text to show" TextChanged="EditorLayerTextBox_TextChanged" LostFocus="EditorLayerTextBox_LostFocus" />
+
+                                            <TextBlock Style="{StaticResource FieldLabelText}" Text="Font" Margin="0,10,0,5" />
+                                            <ComboBox x:Name="EditorTextFontBox" Style="{StaticResource DarkComboBox}" Height="30" SelectionChanged="EditorTextFontBox_SelectionChanged" ToolTip="Font family for this text object" />
+
+                                            <TextBlock Style="{StaticResource FieldLabelText}" Text="Size and weight" Margin="0,10,0,5" />
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                                                    <TextBlock Style="{StaticResource HintText}" Text="Font size (px, whole numbers)" Margin="0,0,0,3" />
+                                                    <TextBox x:Name="EditorTextSizeBox" Style="{StaticResource DarkTextBox}" Height="30" Tag="54" PreviewTextInput="EditorTextIntegerBox_PreviewTextInput" LostFocus="EditorTextSizeBox_LostFocus" KeyDown="EditorTextPixelBox_KeyDown" ToolTip="Font height in video pixels (whole numbers)" />
+                                                </StackPanel>
+                                                <ToggleButton x:Name="EditorTextBoldToggle" Grid.Column="1" Style="{StaticResource ToggleDense}" Content="Bold" Height="30" VerticalAlignment="Bottom" Padding="14,0" Click="EditorTextBoldToggle_Click" ToolTip="Bold text" />
+                                            </Grid>
+
+                                            <TextBlock Style="{StaticResource FieldLabelText}" Text="Text color" Margin="0,10,0,5" />
+                                            <controls:ColorPickerButton x:Name="EditorTextColorPicker" HorizontalAlignment="Left" Height="30" MinWidth="112" ColorChanged="EditorTextColorPicker_ColorChanged" LostFocus="EditorTextColorPicker_LostFocus" ToolTip="Pick the text color" />
+
+                                            <TextBlock Style="{StaticResource FieldLabelText}" Text="Background" Margin="0,10,0,5" />
+                                            <controls:ColorPickerButton x:Name="EditorTextBackgroundPicker" HorizontalAlignment="Left" Height="30" MinWidth="112" ColorChanged="EditorTextBackgroundPicker_ColorChanged" LostFocus="EditorTextBackgroundPicker_LostFocus" ToolTip="Pick the background box color" />
+                                            <Grid Margin="0,7,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Style="{StaticResource HintText}" Text="Opacity" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                <Slider x:Name="EditorTextBgOpacitySlider" Grid.Column="1" Style="{StaticResource VolumeSlider}" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" VerticalAlignment="Center" ToolTip="Background opacity (0–100%)" ValueChanged="EditorTextBgOpacitySlider_ValueChanged" PreviewMouseLeftButtonUp="EditorTextBgOpacitySlider_GestureEnd" LostMouseCapture="EditorTextBgOpacitySlider_GestureEnd" KeyUp="EditorTextBgOpacitySlider_GestureEnd" />
+                                                <TextBlock x:Name="EditorTextBgOpacityText" Grid.Column="2" Text="35%" FontFamily="{StaticResource MonoFont}" FontSize="10.5" Foreground="{StaticResource FogBrush}" Width="38" TextAlignment="Right" VerticalAlignment="Center" Margin="4,0,0,0" />
+                                            </Grid>
+
+                                            <TextBlock Style="{StaticResource FieldLabelText}" Text="Position (video pixels)" Margin="0,10,0,5" />
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                                                    <TextBlock Style="{StaticResource HintText}" Text="X" Margin="0,0,0,3" />
+                                                    <TextBox x:Name="EditorTextXBox" Style="{StaticResource DarkTextBox}" Height="30" Tag="0" PreviewTextInput="EditorTextIntegerBox_PreviewTextInput" LostFocus="EditorTextPositionBox_LostFocus" KeyDown="EditorTextPixelBox_KeyDown" ToolTip="Left edge of the text in video pixels" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Margin="4,0,0,0">
+                                                    <TextBlock Style="{StaticResource HintText}" Text="Y" Margin="0,0,0,3" />
+                                                    <TextBox x:Name="EditorTextYBox" Style="{StaticResource DarkTextBox}" Height="30" Tag="0" PreviewTextInput="EditorTextIntegerBox_PreviewTextInput" LostFocus="EditorTextPositionBox_LostFocus" KeyDown="EditorTextPixelBox_KeyDown" ToolTip="Top edge of the text in video pixels" />
+                                                </StackPanel>
+                                                <Button x:Name="EditorTextResetPositionButton" Grid.Column="2" Content="Reset" Style="{StaticResource DenseButton}" Height="30" VerticalAlignment="Bottom" Margin="6,0,0,0" Click="EditorTextResetPositionButton_Click" ToolTip="Center the text near the bottom of the video" />
+                                            </Grid>
+
+                                            <TextBlock Style="{StaticResource HintText}" Margin="0,8,0,0" TextWrapping="Wrap" Text="Drag the selected text anywhere on the video to move it. Size and position are exact video pixels. Text shows while the playhead is inside its bar, and export burns in the same look." />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Grid.Row="2" Background="#0E1116" BorderBrush="{StaticResource SlateBrush}" BorderThickness="0,1,0,0" Padding="12,8,12,9">
+                            <StackPanel>
+                                <TextBlock x:Name="EditorStatusText" Style="{StaticResource HintText}" Foreground="{StaticResource ErrorBrush}" Margin="0,0,0,4" TextWrapping="Wrap" Visibility="Collapsed" />
+                                <TextBlock x:Name="EditorExportHintText" Style="{StaticResource HintText}" TextWrapping="Wrap" Text="Exports make new files. The original video is never changed." />
+                            </StackPanel>
+                        </Border>
+
+                        <Border x:Name="EditorSidePanelResizeGrip"
+                                Grid.Row="0"
+                                Grid.RowSpan="3"
+                                Width="6"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Stretch"
+                                Margin="-3,0,0,0"
+                                Background="Transparent"
+                                Cursor="SizeWE"
+                                ToolTip="Drag to resize the properties sidebar"
+                                Panel.ZIndex="5"
+                                MouseLeftButtonDown="EditorSidePanelResizeGrip_MouseLeftButtonDown"
+                                MouseMove="EditorSidePanelResizeGrip_MouseMove"
+                                MouseLeftButtonUp="EditorSidePanelResizeGrip_MouseLeftButtonUp"
+                                LostMouseCapture="EditorSidePanelResizeGrip_LostMouseCapture" />
+                    </Grid>
+                </Border>
+        <!-- ============ PLAYBACK POPOVER (SPEED AND FRAME RATE) ============ -->
+        <Popup x:Name="PlaybackPopup"
+               PlacementTarget="{Binding ElementName=PlaybackToggle}"
+               Placement="Top"
+               AllowsTransparency="True"
+               StaysOpen="True"
+               PopupAnimation="None"
+               VerticalOffset="0"
+               IsOpen="{Binding IsChecked, ElementName=PlaybackToggle, Mode=TwoWay}"
+               Closed="PlaybackPopup_Closed">
+            <Border Style="{StaticResource PopoverSurface}"
+                    Width="324"
+                    Margin="22"
+                    Padding="14,13,12,12">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource PopoverTitleText}" Text="Playback" />
+                    <TextBlock x:Name="PlaybackSourceRateText"
+                               Style="{StaticResource HintText}"
+                               Margin="0,3,0,0"
+                               Text="Source rate: unknown until a video loads" />
+
+                    <TextBlock Style="{StaticResource FieldLabelText}" Text="Speed" Margin="0,12,0,5" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBox x:Name="PlaybackSpeedInput"
+                                 AutomationProperties.AutomationId="PlaybackSpeedInput"
+                                 Style="{StaticResource DarkTextBox}"
+                                 Width="70"
+                                 Height="30"
+                                 Tag="1"
+                                 ToolTip="Playback speed from 0.25 to 4"
+                                 LostFocus="PlaybackInput_LostFocus"
+                                 KeyDown="PlaybackInput_KeyDown" />
+                        <TextBlock Text="×"
+                                   Foreground="{StaticResource AshBrush}"
+                                   FontSize="12.5"
+                                   VerticalAlignment="Center"
+                                   Margin="7,0,10,0" />
+                        <WrapPanel VerticalAlignment="Center">
+                            <Button Content="0.5" Tag="0.5" Style="{StaticResource DenseButton}" Height="26" MinWidth="0" Padding="8,0" Margin="0,0,4,0" Click="PlaybackSpeedChip_Click" ToolTip="Half speed" />
+                            <Button Content="1" Tag="1" Style="{StaticResource DenseButton}" Height="26" MinWidth="0" Padding="9,0" Margin="0,0,4,0" Click="PlaybackSpeedChip_Click" ToolTip="Normal speed" />
+                            <Button Content="1.5" Tag="1.5" Style="{StaticResource DenseButton}" Height="26" MinWidth="0" Padding="8,0" Margin="0,0,4,0" Click="PlaybackSpeedChip_Click" ToolTip="1.5× speed" />
+                            <Button Content="2" Tag="2" Style="{StaticResource DenseButton}" Height="26" MinWidth="0" Padding="9,0" Margin="0,0,4,0" Click="PlaybackSpeedChip_Click" ToolTip="Double speed" />
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <TextBlock Style="{StaticResource FieldLabelText}" Text="Frame rate" Margin="0,12,0,5" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBox x:Name="PlaybackFpsInput"
+                                 AutomationProperties.AutomationId="PlaybackFpsInput"
+                                 Style="{StaticResource DarkTextBox}"
+                                 Width="70"
+                                 Height="30"
+                                 ToolTip="Preview frame rate from 1 to 240, or leave empty for Source"
+                                 LostFocus="PlaybackInput_LostFocus"
+                                 KeyDown="PlaybackInput_KeyDown" />
+                        <TextBlock Text="fps"
+                                   Foreground="{StaticResource AshBrush}"
+                                   FontSize="12.5"
+                                   VerticalAlignment="Center"
+                                   Margin="7,0,10,0" />
+                        <WrapPanel VerticalAlignment="Center">
+                            <Button Content="Source" Tag="source" Style="{StaticResource DenseButton}" Height="26" MinWidth="0" Padding="8,0" Margin="0,0,4,0" Click="PlaybackFpsChip_Click" ToolTip="Use the video's own frame rate" />
+                            <Button Content="24" Tag="24" Style="{StaticResource DenseButton}" Height="26" MinWidth="0" Padding="8,0" Margin="0,0,4,0" Click="PlaybackFpsChip_Click" ToolTip="Preview at 24 fps" />
+                            <Button Content="30" Tag="30" Style="{StaticResource DenseButton}" Height="26" MinWidth="0" Padding="8,0" Margin="0,0,4,0" Click="PlaybackFpsChip_Click" ToolTip="Preview at 30 fps" />
+                            <Button Content="60" Tag="60" Style="{StaticResource DenseButton}" Height="26" MinWidth="0" Padding="8,0" Margin="0,0,4,0" Click="PlaybackFpsChip_Click" ToolTip="Preview at 60 fps" />
+                            <Button Content="120" Tag="120" Style="{StaticResource DenseButton}" Height="26" MinWidth="0" Padding="7,0" Margin="0,0,4,0" Click="PlaybackFpsChip_Click" ToolTip="Preview at 120 fps" />
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <TextBlock Style="{StaticResource HintText}"
+                               Margin="0,10,0,0"
+                               Text="Speed and frame rate apply live to the current video. A frame rate drops or repeats frames with the fps filter. Source uses the video's own rate." />
+                    <TextBlock x:Name="PlaybackErrorText"
+                               Style="{StaticResource HintText}"
+                               Foreground="{StaticResource ErrorBrush}"
+                               Margin="0,6,0,0"
+                               Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <!-- ============ SUBTITLE POPOVER ============ -->
+        <Popup x:Name="CcPopup"
+               PlacementTarget="{Binding ElementName=CcToggle}"
+               Placement="Top"
+               AllowsTransparency="True"
+               StaysOpen="True"
+               PopupAnimation="None"
+               VerticalOffset="0"
+               IsOpen="{Binding IsChecked, ElementName=CcToggle, Mode=TwoWay}"
+               Closed="CcPopup_Closed">
+            <Border Style="{StaticResource PopoverSurface}"
+                    Width="388"
+                    Margin="22"
+                    Padding="14,13,8,12">
+                <ScrollViewer MaxHeight="432" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,0,6,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource PopoverTitleText}" Text="Subtitles" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Style="{StaticResource TransportButton}" Width="26" Height="26" ToolTip="Close" Click="CloseCcPopup_Click">
+                                <Path Data="{StaticResource IconClose}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="12" Height="12" />
+                            </Button>
+                        </Grid>
+
+                        <TextBlock Style="{StaticResource FieldLabelText}" Text="Tracks" Margin="0,11,0,4" />
+                        <Button Style="{StaticResource PopoverRowButton}" Click="SubtitlesOff_Click">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Off" VerticalAlignment="Center" />
+                                <Path x:Name="SubOffCheck"
+                                      Grid.Column="1"
+                                      Data="{StaticResource IconCheck}"
+                                      Width="14" Height="14" Stretch="Uniform"
+                                      Stroke="{DynamicResource SignalBrush}" StrokeThickness="2.1"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                      Margin="8,0,0,0" Visibility="Collapsed" />
+                            </Grid>
+                        </Button>
+                        <ItemsControl x:Name="SubtitleTracksList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource PopoverRowButton}" Click="SubtitleTrack_Click">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource PaperBrush}" />
+                                                <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="{StaticResource AshBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <Path Grid.Column="1"
+                                                  Data="{StaticResource IconCheck}"
+                                                  Width="14" Height="14" Stretch="Uniform"
+                                                  Stroke="{DynamicResource SignalBrush}" StrokeThickness="2.1"
+                                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                  Margin="8,0,0,0"
+                                                  Visibility="{Binding Selected, Converter={StaticResource BoolToVisibility}}" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock x:Name="NoSubtitleTracksText"
+                                   Style="{StaticResource HintText}"
+                                   Margin="9,2,9,4"
+                                   Text="No subtitle tracks in this file." />
+
+                        <!-- Subtitle sync -->
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Style="{StaticResource FieldLabelText}" Text="Subtitle delay" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Content="−0.1 s" Style="{StaticResource DenseButton}" Click="SubMinus_Click" ToolTip="Show subtitles 0.1 seconds earlier" />
+                            <Button x:Name="SubDelayResetButton" Grid.Column="2" Style="{StaticResource PopoverRowButton}" Padding="8,4" Margin="3,0" ToolTip="Click to reset subtitle delay to 0" Click="SubReset_Click">
+                                <TextBlock x:Name="SubDelayText" Text="0.0 s" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource SignalLightBrush}" MinWidth="54" TextAlignment="Center" />
+                            </Button>
+                            <Button Grid.Column="3" Content="+0.1 s" Style="{StaticResource DenseButton}" Click="SubPlus_Click" ToolTip="Show subtitles 0.1 seconds later" />
+                        </Grid>
+
+                        <Button x:Name="SubtitleExportButton"
+                                Style="{StaticResource PopoverActionButton}"
+                                Margin="0,8,0,0"
+                                Click="SubtitleExportButton_Click"
+                                ToolTip="Save this subtitle file as a new .srt with the current delay applied. The original subtitle file is not changed.">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconOpen}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="14" Height="14" VerticalAlignment="Center" />
+                                <TextBlock Text="Export synced .srt…" Margin="8,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <Border Style="{StaticResource Hairline}" Margin="0,12,0,10" />
+
+                        <Button x:Name="SubtitleLocalButton" Style="{StaticResource PopoverActionButton}" Click="SubtitleLocalButton_Click" ToolTip="Attach a subtitle file from this PC">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconOpen}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="15" Height="15" VerticalAlignment="Center" />
+                                <TextBlock Text="Load .srt or .vtt file..." Margin="8,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <StackPanel x:Name="OpenSubtitlesSection">
+                        <TextBlock Style="{StaticResource FieldLabelText}" Text="Search OpenSubtitles" Margin="0,13,0,0" />
+                        <TextBox x:Name="SubtitleQueryBox"
+                                 Style="{StaticResource DarkTextBox}"
+                                 Margin="0,5,0,0"
+                                 Height="32"
+                                 Tag="Title or keyword"
+                                 KeyDown="SubtitleQueryBox_KeyDown" />
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox x:Name="SubtitleLanguageBox"
+                                      Grid.Column="0"
+                                      Style="{StaticResource DarkComboBox}"
+                                      Height="32"
+                                      DisplayMemberPath="Name"
+                                      ToolTip="Subtitle language" />
+                            <Button x:Name="SubtitleSearchButton"
+                                    Grid.Column="1"
+                                    Content="Search"
+                                    Style="{StaticResource DenseAccentButton}"
+                                    Height="32"
+                                    Margin="6,0,0,0"
+                                    Click="SubtitleSearchButton_Click" />
+                        </Grid>
+                        <TextBlock x:Name="SubtitleSearchStatus"
+                                   Style="{StaticResource HintText}"
+                                   Margin="0,7,0,0"
+                                   Text="" />
+                        <ItemsControl x:Name="SubtitleResultsList" Margin="0,5,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource PopoverRowButton}" Click="SubtitleResult_Click" ToolTip="Download and attach this subtitle">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding DisplayTitle}" Foreground="{StaticResource PaperBrush}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding DisplaySubtitle}" Foreground="{StaticResource AshBrush}" FontSize="11" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Popup>
+
+        <!-- ============ AUDIO POPOVER ============ -->
+        <Popup x:Name="AudioPopup"
+               PlacementTarget="{Binding ElementName=AudioToggle}"
+               Placement="Top"
+               AllowsTransparency="True"
+               StaysOpen="True"
+               PopupAnimation="None"
+               VerticalOffset="0"
+               IsOpen="{Binding IsChecked, ElementName=AudioToggle, Mode=TwoWay}"
+               Closed="AudioPopup_Closed">
+            <Border Style="{StaticResource PopoverSurface}"
+                    Width="346"
+                    Margin="22"
+                    Padding="14,13,8,12">
+                <StackPanel Margin="0,0,6,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource PopoverTitleText}" Text="Audio" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Style="{StaticResource TransportButton}" Width="26" Height="26" ToolTip="Close" Click="CloseAudioPopup_Click">
+                            <Path Data="{StaticResource IconClose}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="12" Height="12" />
+                        </Button>
+                    </Grid>
+
+                    <TextBlock Style="{StaticResource FieldLabelText}" Text="Tracks" Margin="0,11,0,4" />
+                    <ScrollViewer MaxHeight="170" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl x:Name="AudioTracksList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource PopoverRowButton}" Click="AudioTrack_Click">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource PaperBrush}" />
+                                                <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="{StaticResource AshBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <Path Grid.Column="1"
+                                                  Data="{StaticResource IconCheck}"
+                                                  Width="14" Height="14" Stretch="Uniform"
+                                                  Stroke="{DynamicResource SignalBrush}" StrokeThickness="2.1"
+                                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                  Margin="8,0,0,0"
+                                                  Visibility="{Binding Selected, Converter={StaticResource BoolToVisibility}}" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <TextBlock x:Name="NoAudioTracksText"
+                               Style="{StaticResource HintText}"
+                               Margin="9,2,9,4"
+                               Text="No audio tracks in this file." />
+
+                    <Border Style="{StaticResource Hairline}" Margin="0,10,0,10" />
+
+                    <TextBlock Style="{StaticResource FieldLabelText}" Text="Audio sync" />
+                    <Grid Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" Content="−50 ms" Style="{StaticResource DenseButton}" Click="AudioMinus_Click" ToolTip="Play audio 50 ms earlier" />
+                        <Button x:Name="AudioDelayResetButton" Grid.Column="1" Style="{StaticResource PopoverRowButton}" Padding="8,4" Margin="4,0" HorizontalAlignment="Center" ToolTip="Click to reset audio delay to 0" Click="AudioReset_Click">
+                            <TextBlock x:Name="AudioDelayText" Text="0 ms" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource SignalLightBrush}" MinWidth="66" TextAlignment="Center" />
+                        </Button>
+                        <Button Grid.Column="2" Content="+50 ms" Style="{StaticResource DenseButton}" Click="AudioPlus_Click" ToolTip="Play audio 50 ms later" />
+                    </Grid>
+                    <TextBlock Style="{StaticResource HintText}" Margin="0,5,0,0" Text="Use this to line up audio from another source." />
+
+                    <Button x:Name="AddExternalAudioButton" Style="{StaticResource PopoverActionButton}" Margin="0,11,0,0" Click="AddExternalAudioButton_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconWaveform}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="15" Height="15" VerticalAlignment="Center" />
+                            <TextBlock Text="Add external audio URL/file..." Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Border Style="{StaticResource Hairline}" Margin="0,12,0,10" />
+
+                    <TextBlock Style="{StaticResource FieldLabelText}" Text="Sound" />
+                    <Grid Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="150" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="EQ preset" Foreground="{StaticResource FogBrush}" FontSize="12" VerticalAlignment="Center" />
+                        <ComboBox x:Name="AudioEqBox"
+                                  Grid.Column="1"
+                                  Style="{StaticResource DarkComboBox}"
+                                  Height="30"
+                                  DisplayMemberPath="Label"
+                                  ToolTip="Equalizer preset for the current playback. Off leaves the sound unchanged."
+                                  SelectionChanged="AudioEqBox_SelectionChanged" />
+                    </Grid>
+                    <CheckBox x:Name="AudioNormalizeCheck"
+                              Style="{StaticResource DarkCheckBox}"
+                              Margin="0,9,0,0"
+                              Content="Normalize loudness"
+                              ToolTip="Evens out quiet and loud parts of the sound in real time."
+                              Click="AudioNormalizeCheck_Click" />
+                    <TextBlock Style="{StaticResource HintText}" Margin="0,6,0,0" TextWrapping="Wrap" Text="Sound effects apply to playback on this PC only. Exported files are not changed." />
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <!-- ============ MINI-PLAYER HOVER CONTROLS (A POPUP SO IT SITS ABOVE MPV) ============ -->
+        <Popup x:Name="MiniOverlayPopup"
+               PlacementTarget="{Binding ElementName=VideoHost}"
+               Placement="Relative"
+               AllowsTransparency="True"
+               StaysOpen="True"
+               PopupAnimation="None"
+               HorizontalOffset="0"
+               VerticalOffset="0">
+            <Border x:Name="MiniOverlayBorder"
+                    Background="#E0101216"
+                    BorderBrush="#55FFFFFF"
+                    BorderThickness="1"
+                    CornerRadius="22"
+                    Padding="8,5"
+                    Margin="8">
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="MiniPlayButton" Style="{StaticResource MiniPrimaryButton}" ToolTip="Play / Pause" Click="MiniPlayButton_Click">
+                        <Grid Width="16" Height="16">
+                            <Path x:Name="MiniPlayIcon" Data="{StaticResource IconPlay}" Style="{StaticResource IconFill}" Width="14" Height="14" Margin="2,0,0,0" />
+                            <Path x:Name="MiniPauseIcon" Data="{StaticResource IconPause}" Style="{StaticResource IconFill}" Width="13" Height="13" Visibility="Collapsed" />
+                        </Grid>
+                    </Button>
+                    <Button x:Name="MiniMuteButton" Style="{StaticResource MiniButton}" Margin="4,0,0,0" ToolTip="Mute / Unmute" Click="MiniMuteButton_Click">
+                        <Viewbox Width="17" Height="17">
+                            <Canvas Width="24" Height="24">
+                                <Path Data="{StaticResource IconSpeaker}"
+                                      Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Control}}}" />
+                                <Path x:Name="MiniVolumeWavesIcon"
+                                      Data="{StaticResource IconVolumeWaves}"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Control}}}"
+                                      StrokeThickness="1.7"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round" />
+                                <Path x:Name="MiniMuteCrossIcon"
+                                      Data="{StaticResource IconMuteCross}"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Control}}}"
+                                      StrokeThickness="1.8"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      Visibility="Collapsed" />
+                            </Canvas>
+                        </Viewbox>
+                    </Button>
+                    <Button x:Name="MiniRestoreButton" Style="{StaticResource MiniButton}" Margin="4,0,0,0" ToolTip="Restore window" Click="MiniRestoreButton_Click">
+                        <Path Data="{StaticResource IconRestore}" Style="{StaticResource IconStroke}" StrokeThickness="1.7" Width="17" Height="17" />
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <!-- ============ URL SOURCE MENU (FILE / URL) ============ -->
+        <Popup x:Name="UrlSourcePopup"
+               PlacementTarget="{Binding ElementName=UrlSourceButton}"
+               Placement="Bottom"
+               AllowsTransparency="True"
+               StaysOpen="False"
+               PopupAnimation="None"
+               VerticalOffset="-10">
+            <Border Style="{StaticResource PopoverSurface}" Padding="6" Margin="22" MinWidth="168">
+                <StackPanel>
+                    <Button Style="{StaticResource PopoverRowButton}" Click="UrlSourceFile_Click" ToolTip="Choose a local file or folder">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconOpen}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="15" Height="15" VerticalAlignment="Center" />
+                            <TextBlock Text="File" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource PaperBrush}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource PopoverRowButton}" Click="UrlSourceUrl_Click" ToolTip="Type or paste a link in the URL bar">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconLink}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="15" Height="15" VerticalAlignment="Center" />
+                            <TextBlock Text="URL" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource PaperBrush}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <!-- ============ YOUTUBE-STYLE SKIP INDICATOR ============ -->
+        <Popup x:Name="SkipIndicatorPopup"
+               PlacementTarget="{Binding ElementName=ViewportContainer}"
+               Placement="Relative"
+               AllowsTransparency="True"
+               StaysOpen="True"
+               Focusable="False"
+               IsHitTestVisible="False"
+               PopupAnimation="None">
+            <Border Background="#CC101216"
+                    BorderBrush="#44FFFFFF"
+                    BorderThickness="1"
+                    CornerRadius="22"
+                    Padding="15,9"
+                    Margin="6"
+                    IsHitTestVisible="False">
+                <StackPanel Orientation="Horizontal">
+                    <Path x:Name="SkipIndicatorArrow"
+                          Data="{StaticResource IconChevronsRight}"
+                          Stroke="{StaticResource PaperBrush}"
+                          StrokeThickness="2"
+                          StrokeStartLineCap="Round"
+                          StrokeEndLineCap="Round"
+                          StrokeLineJoin="Round"
+                          Width="20"
+                          Height="20"
+                          Stretch="Uniform"
+                          VerticalAlignment="Center" />
+                    <TextBlock x:Name="SkipIndicatorText"
+                               Text="10 seconds"
+                               Foreground="{StaticResource PaperBrush}"
+                               FontSize="13.5"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center"
+                               Margin="9,0,0,0" />
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <!-- ============ CHAPTERS POPUP ============ -->
+        <Popup x:Name="ChaptersPopup"
+               PlacementTarget="{Binding ElementName=ChaptersButton}"
+               Placement="Top"
+               AllowsTransparency="True"
+               StaysOpen="True"
+               PopupAnimation="None"
+               VerticalOffset="0">
+            <Border Style="{StaticResource PopoverSurface}"
+                    Width="330"
+                    Margin="22"
+                    Padding="12,11,8,10">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource PopoverTitleText}" Text="Chapters" Margin="0,0,0,6" />
+                    <ScrollViewer MaxHeight="330" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="ChaptersList" Margin="0,0,4,0" />
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <!-- ============ SCREENSHOT POPUP ============ -->
+        <Popup x:Name="ShotPopup"
+               PlacementTarget="{Binding ElementName=ScreenshotButton}"
+               Placement="Bottom"
+               AllowsTransparency="True"
+               StaysOpen="False"
+               PopupAnimation="None"
+               VerticalOffset="-10">
+            <Border Style="{StaticResource PopoverSurface}"
+                    Margin="22"
+                    Padding="6"
+                    MinWidth="210">
+                <StackPanel>
+                    <Button Style="{StaticResource PopoverRowButton}" Click="ScreenshotSave_Click" ToolTip="Save the current frame as a PNG file (S)">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconCamera}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="15" Height="15" VerticalAlignment="Center" />
+                            <TextBlock Text="Save PNG" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource PaperBrush}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource PopoverRowButton}" Click="ScreenshotCopy_Click" ToolTip="Copy the current frame to the clipboard">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconPaste}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="15" Height="15" VerticalAlignment="Center" />
+                            <TextBlock Text="Copy to clipboard" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource PaperBrush}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <!-- ============ SEEK HOVER PREVIEW POPUP ============ -->
+        <Popup x:Name="SeekPreviewPopup"
+               PlacementTarget="{Binding ElementName=Timeline}"
+               Placement="Top"
+               AllowsTransparency="True"
+               StaysOpen="True"
+               Focusable="False"
+               PopupAnimation="None">
+            <Border Background="#F2101216"
+                    BorderBrush="{StaticResource SlateBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="6"
+                    Margin="8"
+                    IsHitTestVisible="False">
+                <StackPanel>
+                    <Border x:Name="SeekPreviewImageFrame"
+                            Width="168"
+                            Height="94"
+                            CornerRadius="5"
+                            Background="#12151A"
+                            ClipToBounds="True">
+                        <Grid>
+                            <TextBlock x:Name="SeekPreviewPlaceholder"
+                                       Text="…"
+                                       Foreground="{StaticResource AshBrush}"
+                                       FontSize="11.5"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       Margin="10,0"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                            <Image x:Name="SeekPreviewImage"
+                                   Stretch="UniformToFill"
+                                   Visibility="Collapsed" />
+                        </Grid>
+                    </Border>
+                    <TextBlock x:Name="SeekPreviewTime"
+                               Text="00:00"
+                               FontFamily="{StaticResource MonoFont}"
+                               FontSize="11.5"
+                               Foreground="{StaticResource PaperBrush}"
+                               HorizontalAlignment="Center"
+                               Margin="0,5,0,1" />
+                    <TextBlock x:Name="SeekPreviewChapter"
+                               Text=""
+                               FontSize="11"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource AshBrush}"
+                               MaxWidth="168"
+                               TextTrimming="CharacterEllipsis"
+                               TextAlignment="Center"
+                               HorizontalAlignment="Center"
+                               Margin="0,0,0,1"
+                               Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <!-- ============ FLOATING CROP BOX OVER THE VIDEO ============ -->
+        <Popup x:Name="CropOverlayPopup"
+               PlacementTarget="{Binding ElementName=ViewportContainer}"
+               Placement="Relative"
+               AllowsTransparency="True"
+               StaysOpen="True"
+               PopupAnimation="None"
+               Focusable="False">
+            <controls:CropOverlay x:Name="CropOverlayControl" />
+        </Popup>
+
+        <!-- ============ SHORTCUT CHEAT SHEET POPUP ============ -->
+        <Popup x:Name="CheatSheetPopup"
+               PlacementTarget="{Binding ElementName=ViewportContainer}"
+               Placement="Relative"
+               AllowsTransparency="True"
+               StaysOpen="True"
+               PopupAnimation="Fade">
+            <Border x:Name="CheatSheetBorder"
+                    Style="{StaticResource PopoverSurface}"
+                    Padding="20,15,16,18"
+                    Margin="22"
+                    Width="580"
+                    MaxHeight="490">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="0,0,4,0">
+                        <TextBlock x:Name="CheatSheetTitle"
+                                   Style="{StaticResource PopoverTitleText}"
+                                   FontSize="15"
+                                   Text="Keyboard shortcuts"
+                                   VerticalAlignment="Center" />
+                        <Button Style="{StaticResource TransportButton}" Width="28" Height="28" HorizontalAlignment="Right" ToolTip="Close (Esc)" Click="CheatSheetClose_Click">
+                            <Path Data="{StaticResource IconClose}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="12" Height="12" />
+                        </Button>
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" Margin="0,10,4,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="CheatSheetContent" Margin="0,0,8,0" />
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Popup>
+        <!-- ============ CLIP TOOL POPUP (ABOVE THE TIMELINE TOOL ROW) ============ -->
+        <Popup x:Name="EditorClipToolPopup"
+               PlacementTarget="{Binding ElementName=EditorClipToolButton}"
+               Placement="Top"
+               VerticalOffset="-2"
+               HorizontalOffset="-20"
+               AllowsTransparency="True"
+               StaysOpen="False"
+               PopupAnimation="None"
+               Closed="EditorClipToolPopup_Closed">
+            <Border Style="{StaticResource PopoverSurface}"
+                    Width="344"
+                    Margin="22"
+                    Padding="14,12,12,12">
+                <StackPanel>
+                    <Grid Margin="0,0,4,2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconFilm}" Stroke="{DynamicResource SignalLightBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Stretch="Uniform" Width="15" Height="15" VerticalAlignment="Center" />
+                            <TextBlock Style="{StaticResource PopoverTitleText}" Text="Clip tool" Margin="7,0,0,0" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Style="{StaticResource TransportButton}" Width="26" Height="26" ToolTip="Close clip tool" Click="EditorClipToolClose_Click">
+                            <Path Data="{StaticResource IconClose}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="12" Height="12" />
+                        </Button>
+                    </Grid>
+                    <TextBlock x:Name="EditorClipCountText" Style="{StaticResource HintText}" Margin="0,0,0,4" Text="No clips" />
+                    <ScrollViewer MaxHeight="228" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="EditorClipRows" Margin="0,0,6,0" />
+                    </ScrollViewer>
+                    <TextBlock x:Name="EditorClipHintText" Style="{StaticResource HintText}" Margin="0,4,4,0" TextWrapping="Wrap" Text="Press New clip to make a clip around the playhead." />
+
+                    <Button x:Name="EditorClipToolNewButton" Style="{StaticResource DenseAccentButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,10,0,0" Click="EditorNewClipButton_Click" ToolTip="New clip around the playhead (N)">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconFilmPlus}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="14" Height="14" VerticalAlignment="Center" />
+                            <TextBlock Text="New clip" Margin="6,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Grid Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="EditorClipToolSplitButton" Grid.Column="0" Content="Split at playhead" Style="{StaticResource DenseButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="EditorSplitButton_Click" ToolTip="Split the selected clip or main video part at the playhead (S)" />
+                        <Button x:Name="EditorClipToolPreviewButton" Grid.Column="1" Style="{StaticResource DenseButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="6,0,0,0" Click="EditorPreviewClipButton_Click" ToolTip="Loop the selected clip or main video part (P)">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconReplay}" Style="{StaticResource IconStroke}" StrokeThickness="1.5" Width="13" Height="13" VerticalAlignment="Center" />
+                                <TextBlock Text="Preview loop" Margin="6,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                    <Grid Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="EditorClipToolCopyButton" Grid.Column="0" Content="Copy" Style="{StaticResource DenseButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="EditorCopyClipButton_Click" ToolTip="Copy the selected clip (Ctrl+C)" />
+                        <Button x:Name="EditorClipToolPasteButton" Grid.Column="1" Content="Paste" Style="{StaticResource DenseButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="6,0,0,0" Click="EditorPasteClipButton_Click" ToolTip="Paste the copied clip at the playhead (Ctrl+V)" />
+                        <Button x:Name="EditorClipToolDeleteButton" Grid.Column="2" Content="Delete" Style="{StaticResource DenseButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="6,0,0,0" Click="EditorPropsDeleteClipButton_Click" ToolTip="Delete the selected clip (Delete)" />
+                    </Grid>
+                    <TextBlock Style="{StaticResource HintText}" Margin="0,9,4,0" TextWrapping="Wrap" Text="After a clip exists, drag its bar to move it, drag its edges to trim it, or press I / O to set the clip start or end at the playhead. Double-click a clip to preview it." />
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <!-- ============ TEXT LAYER OVERLAY OVER THE VIDEO (CLICK-THROUGH) ============ -->
+        <Popup x:Name="EditorTextOverlayPopup"
+               PlacementTarget="{Binding ElementName=ViewportContainer}"
+               Placement="Relative"
+               AllowsTransparency="True"
+               StaysOpen="True"
+               PopupAnimation="None"
+               Focusable="False"
+               Opened="EditorTextOverlayPopup_Opened">
+            <Canvas x:Name="EditorTextOverlayCanvas" Background="Transparent" IsHitTestVisible="False" />
+            <!-- Hit-testing is switched on only while a visible text layer is selected, so it can be dragged. -->
+        </Popup>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

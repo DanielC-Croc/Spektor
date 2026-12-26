@@ -1,0 +1,14 @@
+# Build output
+src/*/bin/
+src/*/obj/
+publish/
+dist/
+bin/*.exe
+
+# IDE and user files
+.vs/
+*.user
+*.suo
+
+# Internal design notes (not part of the public repo)
+docs/superpowers/

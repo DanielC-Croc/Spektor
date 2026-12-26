@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>Spektor</AssemblyName>
+    <RootNamespace>Spektor</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Spektor.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>Spektor</Product>
+    <Description>A lightweight mpv-backed media player and converter for Windows 11.</Description>
+    <Platforms>AnyCPU;x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\Spektor.ico" />
+    <!-- Keep the helper binaries as loose files in bin\ even for PublishSingleFile. -->
+    <None Include="..\..\bin\mpv.exe"
+          Link="bin\mpv.exe"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true"
+          Condition="Exists('$(MSBuildProjectDirectory)\..\..\bin\mpv.exe')" />
+    <None Include="..\..\bin\yt-dlp.exe"
+          Link="bin\yt-dlp.exe"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true"
+          Condition="Exists('$(MSBuildProjectDirectory)\..\..\bin\yt-dlp.exe')" />
+    <None Include="..\..\bin\ffmpeg.exe"
+          Link="bin\ffmpeg.exe"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true"
+          Condition="Exists('$(MSBuildProjectDirectory)\..\..\bin\ffmpeg.exe')" />
+    <None Include="..\..\bin\ffprobe.exe"
+          Link="bin\ffprobe.exe"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true"
+          Condition="Exists('$(MSBuildProjectDirectory)\..\..\bin\ffprobe.exe')" />
+    <None Include="..\..\bin\README.txt"
+          Link="bin\README.txt"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true"
+          Condition="Exists('$(MSBuildProjectDirectory)\..\..\bin\README.txt')" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,122 @@
+<Window x:Class="Spektor.Views.ImageExportChoiceWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Export image"
+        Width="500"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        ShowActivated="True"
+        Focusable="True"
+        Background="{StaticResource ObsidianBrush}"
+        Foreground="{StaticResource FogBrush}"
+        FontFamily="{StaticResource BodyFont}"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display">
+
+    <Grid Margin="24,22,24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Text="Export image"
+                   FontFamily="{StaticResource DisplayFont}"
+                   FontSize="21"
+                   FontWeight="SemiBold"
+                   Foreground="{StaticResource PaperBrush}" />
+        <TextBlock x:Name="FormatHintText"
+                   Grid.Row="1"
+                   Style="{StaticResource HintText}"
+                   Margin="0,8,0,0"
+                   FontSize="12.5"
+                   TextWrapping="Wrap"
+                   Text="The edited image will be written at full resolution." />
+
+        <!-- Save as new copy -->
+        <Border Grid.Row="2"
+                Background="{StaticResource GraphiteBrush}"
+                BorderBrush="{StaticResource SlateBrush}"
+                BorderThickness="1"
+                CornerRadius="9"
+                Padding="14,12"
+                Margin="0,18,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,14,0" VerticalAlignment="Center">
+                    <TextBlock Text="Save as new copy"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource PaperBrush}" />
+                    <TextBlock x:Name="CopyHintText"
+                               Style="{StaticResource HintText}"
+                               Margin="0,3,0,0"
+                               Text="Writes a new file next to the original image. The original stays untouched." />
+                </StackPanel>
+                <Button x:Name="CopyButton"
+                        AutomationProperties.AutomationId="ImageExportCopyButton"
+                        Grid.Column="1"
+                        Content="Save a copy…"
+                        Style="{StaticResource AccentButton}"
+                        MinWidth="128"
+                        VerticalAlignment="Center"
+                        Click="Copy_Click" />
+            </Grid>
+        </Border>
+
+        <!-- Replace original -->
+        <Border x:Name="ReplaceCard"
+                Grid.Row="3"
+                Background="{StaticResource GraphiteBrush}"
+                BorderBrush="{StaticResource SlateBrush}"
+                BorderThickness="1"
+                CornerRadius="9"
+                Padding="14,12"
+                Margin="0,10,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,14,0" VerticalAlignment="Center">
+                    <TextBlock Text="Replace original"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource PaperBrush}" />
+                    <TextBlock x:Name="ReplaceHintText"
+                               Style="{StaticResource HintText}"
+                               Margin="0,3,0,0"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+                <Button x:Name="ReplaceButton"
+                        AutomationProperties.AutomationId="ImageExportReplaceButton"
+                        Grid.Column="1"
+                        Content="Replace original"
+                        Style="{StaticResource GhostButton}"
+                        Foreground="{StaticResource ErrorBrush}"
+                        MinWidth="128"
+                        VerticalAlignment="Center"
+                        Click="Replace_Click" />
+            </Grid>
+        </Border>
+
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button x:Name="CancelButton"
+                    AutomationProperties.AutomationId="ImageExportCancelButton"
+                    Content="Cancel"
+                    Style="{StaticResource GhostButton}"
+                    MinWidth="96"
+                    IsCancel="True"
+                    Click="Cancel_Click" />
+        </StackPanel>
+    </Grid>
+</Window>

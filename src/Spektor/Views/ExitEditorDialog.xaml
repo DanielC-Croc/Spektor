@@ -1,0 +1,65 @@
+<Window x:Class="Spektor.Views.ExitEditorDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Exit editor mode?"
+        Width="470"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        ShowActivated="True"
+        Focusable="True"
+        Background="{StaticResource ObsidianBrush}"
+        Foreground="{StaticResource FogBrush}"
+        FontFamily="{StaticResource BodyFont}"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display">
+
+    <Grid Margin="24,22,24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Text="Exit editor mode?"
+                   FontFamily="{StaticResource DisplayFont}"
+                   FontSize="21"
+                   FontWeight="SemiBold"
+                   Foreground="{StaticResource PaperBrush}" />
+        <TextBlock Grid.Row="1"
+                   Style="{StaticResource HintText}"
+                   Margin="0,8,0,0"
+                   FontSize="12.5"
+                   TextWrapping="Wrap"
+                   Text="Your clips and edits will be cleared. Exported files stay on disk, and the original video is not changed." />
+        <TextBlock x:Name="CountText"
+                   Grid.Row="2"
+                   Style="{StaticResource HintText}"
+                   Margin="0,7,0,0"
+                   FontSize="12.5"
+                   Foreground="{DynamicResource SignalLightBrush}"
+                   TextWrapping="Wrap"
+                   Visibility="Collapsed" />
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button x:Name="StayButton"
+                    Content="Stay in editor"
+                    Style="{StaticResource AccentButton}"
+                    IsDefault="True"
+                    IsCancel="True"
+                    MinWidth="112"
+                    Click="Stay_Click" />
+            <Button x:Name="ExitButton"
+                    Content="Exit editor mode"
+                    Style="{StaticResource GhostButton}"
+                    Foreground="{StaticResource ErrorBrush}"
+                    Margin="8,0,0,0"
+                    MinWidth="130"
+                    Click="Exit_Click" />
+        </StackPanel>
+    </Grid>
+</Window>

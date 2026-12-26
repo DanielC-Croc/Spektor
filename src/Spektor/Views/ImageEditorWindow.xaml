@@ -1,0 +1,733 @@
+<Window x:Class="Spektor.Views.ImageEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Spektor.Controls"
+        Title="Image editor — Spektor"
+        Width="1320"
+        Height="860"
+        MinWidth="1000"
+        MinHeight="620"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{StaticResource ObsidianBrush}"
+        Foreground="{StaticResource FogBrush}"
+        FontFamily="{StaticResource BodyFont}"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        Closing="Window_Closing"
+        Closed="Window_Closed"
+        PreviewKeyDown="Window_PreviewKeyDown">
+
+    <Window.Resources>
+        <!-- Transparency checkerboard behind the preview. -->
+        <DrawingBrush x:Key="CheckerBrush" TileMode="Tile" Viewport="0,0,18,18" ViewportUnits="Absolute">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="#1B1F26">
+                        <GeometryDrawing.Geometry>
+                            <RectangleGeometry Rect="0,0,18,18" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                    <GeometryDrawing Brush="#12151A">
+                        <GeometryDrawing.Geometry>
+                            <GeometryGroup>
+                                <RectangleGeometry Rect="0,0,9,9" />
+                                <RectangleGeometry Rect="9,9,9,9" />
+                            </GeometryGroup>
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+
+        <!-- Compact row used by the annotation list. -->
+        <Style x:Key="PanelRowButton" TargetType="Button" BasedOn="{StaticResource GhostButtonBase}">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="Margin" Value="0,0,0,3" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="FontSize" Value="11.5" />
+        </Style>
+
+        <Style x:Key="SmallLabel" TargetType="TextBlock" BasedOn="{StaticResource FieldLabelText}">
+            <Setter Property="FontSize" Value="11.5" />
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- ============ TOP BAR ============ -->
+        <Border Grid.Row="0"
+                Background="{StaticResource CarbonBrush}"
+                BorderBrush="{StaticResource SlateBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="16,9">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image Source="{StaticResource BrandMarkImage}" Width="26" Height="26" VerticalAlignment="Center" />
+                    <TextBlock Text="Spektor" Style="{StaticResource WordmarkText}" FontSize="15" Margin="8,0,0,0" />
+                    <Border Width="1" Height="18" Background="{StaticResource SlateBrush}" Margin="11,0,11,0" VerticalAlignment="Center" />
+                    <TextBlock Text="Image editor"
+                               Foreground="{DynamicResource SignalLightBrush}"
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center" />
+                    <Border Width="1" Height="18" Background="{StaticResource SlateBrush}" Margin="11,0,11,0" VerticalAlignment="Center" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="TopFileNameText"
+                                   Foreground="{StaticResource PaperBrush}"
+                                   FontSize="12.5"
+                                   FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis"
+                                   MaxWidth="330"
+                                   Text="No image" />
+                        <TextBlock x:Name="TopFileMetaText"
+                                   Style="{StaticResource HintText}"
+                                   FontSize="10.8"
+                                   Margin="0,1,0,0"
+                                   Text="" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Tools" Style="{StaticResource SmallLabel}" Foreground="{StaticResource AshBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ToggleButton x:Name="CropToolButton"
+                                  AutomationProperties.AutomationId="ImageEditorCropTool"
+                                  Style="{StaticResource ToggleDense}"
+                                  Content="Crop (C)"
+                                  Padding="11,0"
+                                  Margin="2,0"
+                                  ToolTip="Crop: drag a new crop rectangle on the preview"
+                                  Click="CropTool_Click" />
+                    <ToggleButton x:Name="ArrowToolButton"
+                                  AutomationProperties.AutomationId="ImageEditorArrowTool"
+                                  Style="{StaticResource ToggleDense}"
+                                  Content="Arrow (A)"
+                                  Padding="11,0"
+                                  Margin="2,0"
+                                  ToolTip="Arrow: drag from the tail to the tip"
+                                  Click="ArrowTool_Click" />
+                    <ToggleButton x:Name="BoxToolButton"
+                                  AutomationProperties.AutomationId="ImageEditorBoxTool"
+                                  Style="{StaticResource ToggleDense}"
+                                  Content="Box (B)"
+                                  Padding="11,0"
+                                  Margin="2,0"
+                                  ToolTip="Box: drag a rectangle around part of the image"
+                                  Click="BoxTool_Click" />
+                    <ToggleButton x:Name="TextToolButton"
+                                  AutomationProperties.AutomationId="ImageEditorTextTool"
+                                  Style="{StaticResource ToggleDense}"
+                                  Content="Text (T)"
+                                  Padding="11,0"
+                                  Margin="2,0"
+                                  ToolTip="Text: click the preview to place the text from the annotations panel"
+                                  Click="TextTool_Click" />
+                    <ToggleButton x:Name="PickColorToolButton"
+                                  AutomationProperties.AutomationId="ImageEditorColorPickTool"
+                                  Style="{StaticResource ToggleDense}"
+                                  Content="Pick color (I)"
+                                  Padding="11,0"
+                                  Margin="2,0"
+                                  ToolTip="Pick color: click the preview to read a pixel color"
+                                  Click="PickColorTool_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ============ MAIN: PREVIEW + PROPERTIES ============ -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="348" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Preview -->
+            <Border x:Name="PreviewArea"
+                    Grid.Column="0"
+                    Background="#050607"
+                    ClipToBounds="True"
+                    SizeChanged="PreviewArea_SizeChanged">
+                <Grid>
+                    <Border x:Name="PreviewStage"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            BorderBrush="{StaticResource SlateBrightBrush}"
+                            BorderThickness="1"
+                            Background="{StaticResource CheckerBrush}"
+                            SnapsToDevicePixels="True">
+                        <Grid x:Name="ImageFrame"
+                              ClipToBounds="True"
+                              Background="Transparent"
+                              MouseLeftButtonDown="Preview_MouseLeftButtonDown"
+                              MouseMove="Preview_MouseMove"
+                              MouseLeftButtonUp="Preview_MouseLeftButtonUp"
+                              LostMouseCapture="Preview_LostMouseCapture">
+                            <Image x:Name="PreviewImage"
+                                   Stretch="Fill"
+                                   IsHitTestVisible="False"
+                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                            <Canvas x:Name="PreviewOverlay"
+                                    Background="Transparent"
+                                    IsHitTestVisible="False"
+                                    ClipToBounds="True" />
+                        </Grid>
+                    </Border>
+
+                    <Border x:Name="LoadingPanel"
+                            Background="#E608090B"
+                            Visibility="Visible">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460" Margin="24">
+                            <Image Source="{StaticResource BrandMarkImage}" Width="44" Height="44" Opacity="0.8" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="LoadingText"
+                                       Style="{StaticResource SectionTitleText}"
+                                       FontSize="17"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,14,0,0"
+                                       Text="Opening image…" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Properties panel -->
+            <Border Grid.Column="1"
+                    Background="{StaticResource CarbonBrush}"
+                    BorderBrush="{StaticResource SlateBrush}"
+                    BorderThickness="1,0,0,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="12,12,8,12">
+                    <StackPanel x:Name="PropertiesPanel" Margin="0,0,4,6">
+
+                        <!-- Transform -->
+                        <Border Style="{StaticResource SectionPanel}" Padding="12,11" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionTitleText}" FontSize="13.5" Text="Transform" />
+                                <UniformGrid Columns="4" Margin="0,10,0,0">
+                                    <Button x:Name="RotateLeftButton"
+                                            Content="Rotate ⟲"
+                                            Style="{StaticResource DenseButton}"
+                                            FontSize="11"
+                                            Padding="4,0"
+                                            Margin="0,0,4,0"
+                                            ToolTip="Rotate 90° left"
+                                            Click="RotateLeft_Click" />
+                                    <Button x:Name="RotateRightButton"
+                                            Content="Rotate ⟳"
+                                            Style="{StaticResource DenseButton}"
+                                            FontSize="11"
+                                            Padding="4,0"
+                                            Margin="0,0,4,0"
+                                            ToolTip="Rotate 90° right (Ctrl+R)"
+                                            Click="RotateRight_Click" />
+                                    <Button x:Name="FlipHorizontalButton"
+                                            Content="Flip H"
+                                            Style="{StaticResource DenseButton}"
+                                            FontSize="11"
+                                            Padding="4,0"
+                                            Margin="0,0,4,0"
+                                            ToolTip="Flip left to right"
+                                            Click="FlipHorizontal_Click" />
+                                    <Button x:Name="FlipVerticalButton"
+                                            Content="Flip V"
+                                            Style="{StaticResource DenseButton}"
+                                            FontSize="11"
+                                            Padding="4,0"
+                                            ToolTip="Flip top to bottom"
+                                            Click="FlipVertical_Click" />
+                                </UniformGrid>
+
+                                <TextBlock x:Name="OutputSizeText"
+                                           Style="{StaticResource HintText}"
+                                           Foreground="{StaticResource FogBrush}"
+                                           Margin="0,9,0,0"
+                                           Text="Output: —" />
+
+                                <TextBlock Style="{StaticResource SmallLabel}" Text="Resize (pixels)" Margin="0,11,0,0" />
+                                <Grid Margin="0,5,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="ResizeWidthBox"
+                                             Grid.Column="0"
+                                             Style="{StaticResource DarkTextBox}"
+                                             Height="30"
+                                             FontSize="12"
+                                             Tag="Width"
+                                             ToolTip="Output width in pixels"
+                                             KeyDown="ResizeBox_KeyDown"
+                                             LostFocus="ResizeBox_LostFocus" />
+                                    <TextBlock Grid.Column="1" Text="×" Foreground="{StaticResource AshBrush}" VerticalAlignment="Center" Margin="7,0" />
+                                    <TextBox x:Name="ResizeHeightBox"
+                                             Grid.Column="2"
+                                             Style="{StaticResource DarkTextBox}"
+                                             Height="30"
+                                             FontSize="12"
+                                             Tag="Height"
+                                             ToolTip="Output height in pixels"
+                                             KeyDown="ResizeBox_KeyDown"
+                                             LostFocus="ResizeBox_LostFocus" />
+                                </Grid>
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox x:Name="LockAspectCheck"
+                                              Content="Lock aspect ratio"
+                                              Style="{StaticResource DarkCheckBox}"
+                                              VerticalAlignment="Center"
+                                              Click="LockAspectCheck_Click" />
+                                    <Button x:Name="ResetResizeButton"
+                                            Grid.Column="1"
+                                            Content="Reset size"
+                                            Style="{StaticResource DenseButton}"
+                                            Height="26"
+                                            FontSize="11"
+                                            Click="ResetResize_Click"
+                                            ToolTip="Go back to the natural size after crop and rotation" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Crop -->
+                        <Border Style="{StaticResource SectionPanel}" Padding="12,11" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionTitleText}" FontSize="13.5" Text="Crop" />
+                                <TextBlock Style="{StaticResource HintText}" Margin="0,4,0,0"
+                                           Text="Choose Crop, then drag on the preview. Values are pixels in the original image." />
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="6" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="6" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="6" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Style="{StaticResource HintText}" Text="X" Margin="2,0,0,2" />
+                                        <TextBox x:Name="CropXBox" Style="{StaticResource DarkTextBox}" Height="28" FontSize="11.5" Tag="0" KeyDown="CropBox_KeyDown" LostFocus="CropBox_LostFocus" ToolTip="Crop left edge in source pixels" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Style="{StaticResource HintText}" Text="Y" Margin="2,0,0,2" />
+                                        <TextBox x:Name="CropYBox" Style="{StaticResource DarkTextBox}" Height="28" FontSize="11.5" Tag="0" KeyDown="CropBox_KeyDown" LostFocus="CropBox_LostFocus" ToolTip="Crop top edge in source pixels" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Style="{StaticResource HintText}" Text="W" Margin="2,0,0,2" />
+                                        <TextBox x:Name="CropWidthBox" Style="{StaticResource DarkTextBox}" Height="28" FontSize="11.5" Tag="0" KeyDown="CropBox_KeyDown" LostFocus="CropBox_LostFocus" ToolTip="Crop width in source pixels" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="6">
+                                        <TextBlock Style="{StaticResource HintText}" Text="H" Margin="2,0,0,2" />
+                                        <TextBox x:Name="CropHeightBox" Style="{StaticResource DarkTextBox}" Height="28" FontSize="11.5" Tag="0" KeyDown="CropBox_KeyDown" LostFocus="CropBox_LostFocus" ToolTip="Crop height in source pixels" />
+                                    </StackPanel>
+                                </Grid>
+                                <Button x:Name="ResetCropButton"
+                                        Content="Reset crop"
+                                        Style="{StaticResource DenseButton}"
+                                        Height="26"
+                                        FontSize="11"
+                                        HorizontalAlignment="Left"
+                                        Margin="0,8,0,0"
+                                        Click="ResetCrop_Click"
+                                        ToolTip="Show the whole image again" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Presets and color -->
+                        <Border Style="{StaticResource SectionPanel}" Padding="12,11" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionTitleText}" FontSize="13.5" Text="Presets and color" />
+                                <Grid Margin="0,9,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Style="{StaticResource SmallLabel}" Text="Preset" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                    <ComboBox x:Name="PresetBox"
+                                              Grid.Column="1"
+                                              Style="{StaticResource DarkComboBox}"
+                                              Height="30"
+                                              FontSize="12"
+                                              DisplayMemberPath="Label"
+                                              ToolTip="Apply a color preset; moving a slider switches to Custom" />
+                                </Grid>
+
+                                <Grid Margin="0,11,0,0">
+                                    <TextBlock Style="{StaticResource SmallLabel}" Text="Brightness" />
+                                    <TextBlock x:Name="BrightnessValueText" HorizontalAlignment="Right" Style="{StaticResource StatusMonoText}" FontSize="11.5" Foreground="{DynamicResource SignalLightBrush}" Text="0" />
+                                </Grid>
+                                <Slider x:Name="BrightnessSlider"
+                                        AutomationProperties.AutomationId="ImageEditorBrightnessSlider"
+                                        Style="{StaticResource VolumeSlider}"
+                                        Minimum="-100" Maximum="100" SmallChange="1" LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Margin="0,4,0,0"
+                                        ValueChanged="AdjustmentSlider_ValueChanged" />
+
+                                <Grid Margin="0,8,0,0">
+                                    <TextBlock Style="{StaticResource SmallLabel}" Text="Contrast" />
+                                    <TextBlock x:Name="ContrastValueText" HorizontalAlignment="Right" Style="{StaticResource StatusMonoText}" FontSize="11.5" Foreground="{DynamicResource SignalLightBrush}" Text="0" />
+                                </Grid>
+                                <Slider x:Name="ContrastSlider"
+                                        AutomationProperties.AutomationId="ImageEditorContrastSlider"
+                                        Style="{StaticResource VolumeSlider}"
+                                        Minimum="-100" Maximum="100" SmallChange="1" LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Margin="0,4,0,0"
+                                        ValueChanged="AdjustmentSlider_ValueChanged" />
+
+                                <Grid Margin="0,8,0,0">
+                                    <TextBlock Style="{StaticResource SmallLabel}" Text="Saturation" />
+                                    <TextBlock x:Name="SaturationValueText" HorizontalAlignment="Right" Style="{StaticResource StatusMonoText}" FontSize="11.5" Foreground="{DynamicResource SignalLightBrush}" Text="0" />
+                                </Grid>
+                                <Slider x:Name="SaturationSlider"
+                                        Style="{StaticResource VolumeSlider}"
+                                        Minimum="-100" Maximum="100" SmallChange="1" LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Margin="0,4,0,0"
+                                        ValueChanged="AdjustmentSlider_ValueChanged" />
+
+                                <Grid Margin="0,8,0,0">
+                                    <TextBlock Style="{StaticResource SmallLabel}" Text="Temperature (cool ↔ warm)" />
+                                    <TextBlock x:Name="TemperatureValueText" HorizontalAlignment="Right" Style="{StaticResource StatusMonoText}" FontSize="11.5" Foreground="{DynamicResource SignalLightBrush}" Text="0" />
+                                </Grid>
+                                <Slider x:Name="TemperatureSlider"
+                                        Style="{StaticResource VolumeSlider}"
+                                        Minimum="-100" Maximum="100" SmallChange="1" LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Margin="0,4,0,0"
+                                        ValueChanged="AdjustmentSlider_ValueChanged" />
+
+                                <Button x:Name="ResetAdjustmentsButton"
+                                        Content="Reset adjustments"
+                                        Style="{StaticResource DenseButton}"
+                                        Height="26"
+                                        FontSize="11"
+                                        HorizontalAlignment="Left"
+                                        Margin="0,8,0,0"
+                                        Click="ResetAdjustments_Click" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Background removal -->
+                        <Border Style="{StaticResource SectionPanel}" Padding="12,11" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionTitleText}" FontSize="13.5" Text="Background" />
+                                <CheckBox x:Name="RemoveBackgroundCheck"
+                                          Style="{StaticResource DarkCheckBox}"
+                                          Content="Remove background"
+                                          Margin="0,9,0,0"
+                                          Click="RemoveBackgroundCheck_Click" />
+                                <TextBlock Style="{StaticResource HintText}" Margin="25,4,0,0"
+                                           Text="Floods from the edges through colors close to the corners and edge midpoints, and makes them transparent. Best for plain backgrounds. PNG and WebP keep transparency; JPEG fills it with white." />
+                                <Grid Margin="0,9,0,0">
+                                    <TextBlock Style="{StaticResource SmallLabel}" Text="Color tolerance" />
+                                    <TextBlock x:Name="ToleranceValueText" HorizontalAlignment="Right" Style="{StaticResource StatusMonoText}" FontSize="11.5" Foreground="{DynamicResource SignalLightBrush}" Text="20" />
+                                </Grid>
+                                <Slider x:Name="ToleranceSlider"
+                                        Style="{StaticResource VolumeSlider}"
+                                        Minimum="0" Maximum="100" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Margin="0,4,0,0"
+                                        ValueChanged="ToleranceSlider_ValueChanged" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Annotations -->
+                        <Border Style="{StaticResource SectionPanel}" Padding="12,11" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionTitleText}" FontSize="13.5" Text="Annotations" />
+                                <TextBlock Style="{StaticResource HintText}" Margin="0,4,0,0"
+                                           Text="Pick Arrow, Box or Text at the top, then drag (or click for text) on the preview. Text uses the box below." />
+                                <Grid Margin="0,9,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Style="{StaticResource SmallLabel}" Text="Text for the next text annotation" VerticalAlignment="Center" />
+                                    <controls:ColorPickerButton x:Name="AnnotationColorPicker"
+                                                                Grid.Column="1"
+                                                                Height="28"
+                                                                Width="106"
+                                                                Margin="8,0,0,0"
+                                                                ToolTip="Color for new annotations and the selected annotation" />
+                                </Grid>
+                                <TextBox x:Name="NextTextAnnotationBox"
+                                         Style="{StaticResource DarkTextBox}"
+                                         Height="30"
+                                         FontSize="12"
+                                         Margin="0,6,0,0"
+                                         Tag="Text label (default: Text)"
+                                         KeyDown="NextTextAnnotationBox_KeyDown" />
+
+                                <Border Style="{StaticResource Hairline}" Margin="0,10,0,9" />
+                                <TextBlock x:Name="SelectedAnnotationText"
+                                           Style="{StaticResource HintText}"
+                                           Foreground="{StaticResource FogBrush}"
+                                           Text="No annotation selected." />
+                                <Grid x:Name="SelectedAnnotationControls" Margin="0,7,0,0" IsEnabled="False">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Style="{StaticResource SmallLabel}" Text="Label" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <TextBox x:Name="SelectedTextAnnotationBox"
+                                             Grid.Column="1"
+                                             Style="{StaticResource DarkTextBox}"
+                                             Height="28"
+                                             FontSize="11.5"
+                                             Tag="Text"
+                                             GotFocus="SelectedTextAnnotationBox_GotFocus"
+                                             TextChanged="SelectedTextAnnotationBox_TextChanged"
+                                             LostFocus="SelectedTextAnnotationBox_LostFocus" />
+                                </Grid>
+                                <Grid Margin="0,8,0,0">
+                                    <TextBlock Style="{StaticResource SmallLabel}" Text="Line thickness" />
+                                    <TextBlock x:Name="ThicknessValueText" HorizontalAlignment="Right" Style="{StaticResource StatusMonoText}" FontSize="11" Foreground="{DynamicResource SignalLightBrush}" Text="0.7%" />
+                                </Grid>
+                                <Slider x:Name="ThicknessSlider"
+                                        Style="{StaticResource VolumeSlider}"
+                                        Minimum="0.1" Maximum="4" SmallChange="0.1" LargeChange="0.5" TickFrequency="0.1" IsSnapToTickEnabled="True"
+                                        Margin="0,4,0,0"
+                                        ValueChanged="AnnotationStyleSlider_ValueChanged" />
+                                <Grid Margin="0,7,0,0">
+                                    <TextBlock Style="{StaticResource SmallLabel}" Text="Text size" />
+                                    <TextBlock x:Name="TextSizeValueText" HorizontalAlignment="Right" Style="{StaticResource StatusMonoText}" FontSize="11" Foreground="{DynamicResource SignalLightBrush}" Text="5%" />
+                                </Grid>
+                                <Slider x:Name="TextSizeSlider"
+                                        Style="{StaticResource VolumeSlider}"
+                                        Minimum="1" Maximum="20" SmallChange="0.5" LargeChange="2" TickFrequency="0.5" IsSnapToTickEnabled="True"
+                                        Margin="0,4,0,0"
+                                        ValueChanged="AnnotationStyleSlider_ValueChanged" />
+
+                                <Grid Margin="0,9,0,5">
+                                    <TextBlock Style="{StaticResource SmallLabel}" Text="Annotations on this image" VerticalAlignment="Center" />
+                                    <Button x:Name="ClearAnnotationsButton"
+                                            HorizontalAlignment="Right"
+                                            Content="Clear all"
+                                            Style="{StaticResource DenseButton}"
+                                            Height="24"
+                                            FontSize="10.5"
+                                            Click="ClearAnnotations_Click" />
+                                </Grid>
+                                <StackPanel x:Name="AnnotationListPanel" />
+                                <Button x:Name="DeleteAnnotationButton"
+                                        Content="Delete selected"
+                                        Style="{StaticResource DenseButton}"
+                                        Foreground="{StaticResource ErrorBrush}"
+                                        Height="26"
+                                        FontSize="11"
+                                        HorizontalAlignment="Left"
+                                        Margin="0,5,0,0"
+                                        IsEnabled="False"
+                                        Click="DeleteAnnotation_Click" />
+
+                                <Border Style="{StaticResource Hairline}" Margin="0,10,0,9" />
+                                <TextBlock Style="{StaticResource SmallLabel}" Text="Picked color" />
+                                <Grid Margin="0,5,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border x:Name="PickedColorSwatch" Width="28" Height="28" CornerRadius="5" Background="{StaticResource SlateBrush}" BorderBrush="{StaticResource SlateBrightBrush}" BorderThickness="1" />
+                                    <TextBlock x:Name="PickedColorText" Grid.Column="1" Style="{StaticResource StatusMonoText}" FontSize="12" Margin="9,0,0,0" VerticalAlignment="Center" Text="Pick color, then click the preview." />
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                        <Button x:Name="CopyPickedColorButton" Content="Copy" Style="{StaticResource DenseButton}" Height="26" FontSize="10.5" Margin="0,0,4,0" Click="CopyPickedColor_Click" ToolTip="Copy the hex color" />
+                                        <Button x:Name="UsePickedColorButton" Content="Use" Style="{StaticResource DenseButton}" Height="26" FontSize="10.5" Click="UsePickedColor_Click" ToolTip="Use this color for annotations and the watermark" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Watermark -->
+                        <Border Style="{StaticResource SectionPanel}" Padding="12,11" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionTitleText}" FontSize="13.5" Text="Watermark" />
+                                <CheckBox x:Name="WatermarkCheck"
+                                          Style="{StaticResource DarkCheckBox}"
+                                          Content="Add a text watermark"
+                                          Margin="0,9,0,0"
+                                          Click="WatermarkCheck_Click" />
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="WatermarkTextBox"
+                                             Style="{StaticResource DarkTextBox}"
+                                             Height="30"
+                                             FontSize="12"
+                                             Tag="Watermark text"
+                                             GotFocus="WatermarkTextBox_GotFocus"
+                                             TextChanged="WatermarkTextBox_TextChanged"
+                                             LostFocus="WatermarkTextBox_LostFocus" />
+                                    <controls:ColorPickerButton x:Name="WatermarkColorPicker"
+                                                                Grid.Column="1"
+                                                                Height="28"
+                                                                Width="106"
+                                                                Margin="8,0,0,0"
+                                                                ToolTip="Watermark color" />
+                                </Grid>
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Style="{StaticResource SmallLabel}" Text="Position" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                    <ComboBox x:Name="WatermarkCornerBox"
+                                              Grid.Column="1"
+                                              Style="{StaticResource DarkComboBox}"
+                                              Height="30"
+                                              FontSize="12"
+                                              DisplayMemberPath="Label"
+                                              SelectionChanged="WatermarkCornerBox_SelectionChanged" />
+                                </Grid>
+                                <Grid Margin="0,9,0,0">
+                                    <TextBlock Style="{StaticResource SmallLabel}" Text="Opacity" />
+                                    <TextBlock x:Name="WatermarkOpacityValueText" HorizontalAlignment="Right" Style="{StaticResource StatusMonoText}" FontSize="11" Foreground="{DynamicResource SignalLightBrush}" Text="60%" />
+                                </Grid>
+                                <Slider x:Name="WatermarkOpacitySlider"
+                                        Style="{StaticResource VolumeSlider}"
+                                        Minimum="0" Maximum="100" SmallChange="1" LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Margin="0,4,0,0"
+                                        ValueChanged="WatermarkSlider_ValueChanged" />
+                                <Grid Margin="0,7,0,0">
+                                    <TextBlock Style="{StaticResource SmallLabel}" Text="Size (share of image height)" />
+                                    <TextBlock x:Name="WatermarkSizeValueText" HorizontalAlignment="Right" Style="{StaticResource StatusMonoText}" FontSize="11" Foreground="{DynamicResource SignalLightBrush}" Text="4%" />
+                                </Grid>
+                                <Slider x:Name="WatermarkSizeSlider"
+                                        Style="{StaticResource VolumeSlider}"
+                                        Minimum="1" Maximum="20" SmallChange="0.5" LargeChange="2" TickFrequency="0.5" IsSnapToTickEnabled="True"
+                                        Margin="0,4,0,0"
+                                        ValueChanged="WatermarkSlider_ValueChanged" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Export format -->
+                        <Border Style="{StaticResource SectionPanel}" Padding="12,11" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionTitleText}" FontSize="13.5" Text="Export format" />
+                                <ComboBox x:Name="ExportFormatBox"
+                                          Style="{StaticResource DarkComboBox}"
+                                          Height="30"
+                                          FontSize="12"
+                                          Margin="0,9,0,0"
+                                          DisplayMemberPath="Label"
+                                          SelectionChanged="ExportFormatBox_SelectionChanged" />
+                                <TextBlock x:Name="ExportHintText"
+                                           Style="{StaticResource HintText}"
+                                           Margin="0,7,0,0"
+                                           TextWrapping="Wrap"
+                                           Text="Export writes the edited image as a new copy or replaces the original after you choose. Save project only stores these edits inside Spektor." />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- ============ BOTTOM BAR ============ -->
+        <Border Grid.Row="2"
+                Background="{StaticResource CarbonBrush}"
+                BorderBrush="{StaticResource SlateBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="16,10,16,9">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="UndoButton"
+                                AutomationProperties.AutomationId="ImageEditorUndoButton"
+                                Content="Undo"
+                                Style="{StaticResource GhostButton}"
+                                Height="34"
+                                MinWidth="76"
+                                ToolTip="Undo the last edit (Ctrl+Z)"
+                                Click="Undo_Click" />
+                        <Button x:Name="RedoButton"
+                                AutomationProperties.AutomationId="ImageEditorRedoButton"
+                                Content="Redo"
+                                Style="{StaticResource GhostButton}"
+                                Height="34"
+                                MinWidth="76"
+                                Margin="6,0,0,0"
+                                ToolTip="Redo the last undone edit (Ctrl+Y)"
+                                Click="Redo_Click" />
+                        <Border Width="1" Height="20" Background="{StaticResource SlateBrush}" Margin="12,0,12,0" VerticalAlignment="Center" />
+                        <Button x:Name="SaveProjectButton"
+                                AutomationProperties.AutomationId="ImageEditorSaveButton"
+                                Content="Save project"
+                                Style="{StaticResource GhostButton}"
+                                Height="34"
+                                ToolTip="Save these edits as a project inside Spektor (Ctrl+S). The original image is not changed."
+                                Click="SaveProject_Click" />
+                        <Button x:Name="ResetButton"
+                                Content="Reset"
+                                Style="{StaticResource GhostButton}"
+                                Height="34"
+                                Margin="6,0,0,0"
+                                ToolTip="Clear every edit and return to the unedited image"
+                                Click="Reset_Click" />
+                    </StackPanel>
+
+                    <TextBlock x:Name="ShortcutHintText"
+                               Grid.Column="1"
+                               Style="{StaticResource HintText}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               Margin="12,0"
+                               Text="Ctrl+Z undo · Ctrl+Y redo · Ctrl+S save project · Ctrl+E export" />
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="CloseButton"
+                                AutomationProperties.AutomationId="ImageEditorCloseButton"
+                                Content="Close"
+                                Style="{StaticResource GhostButton}"
+                                Height="34"
+                                MinWidth="86"
+                                Click="Close_Click" />
+                        <Button x:Name="ExportButton"
+                                AutomationProperties.AutomationId="ImageEditorExportButton"
+                                Content="Export…"
+                                Style="{StaticResource AccentButton}"
+                                Height="34"
+                                MinWidth="124"
+                                Margin="8,0,0,0"
+                                ToolTip="Apply the edits: replace the original or save a new copy (Ctrl+E)"
+                                Click="Export_Click" />
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock x:Name="StatusText"
+                           Grid.Row="1"
+                           Style="{StaticResource HintText}"
+                           Foreground="{StaticResource FogBrush}"
+                           Margin="0,8,0,0"
+                           TextTrimming="CharacterEllipsis"
+                           Text="The original image is not changed until you export and choose Replace original." />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
