@@ -30,10 +30,11 @@ public sealed record UpdateCheckResult(
 }
 
 /// <summary>
-/// GitHub release check, installer download, "What's new" notes and the script that replaces the
-/// installed copy when Spektor closes. User data in %LOCALAPPDATA%\Spektor stays: the uninstaller runs
-/// silently, and silent uninstall keeps that folder. Extra tools the user put in the install bin
-/// folder (for example ffmpeg.exe) are copied back after the new version is installed.
+/// GitHub release check, installer download, "What's new" notes and the script that updates the
+/// installed copy when Spektor closes. The new setup installs over the current version (no uninstall
+/// first), so a failed setup leaves the old app in place. User data in %LOCALAPPDATA%\Spektor and
+/// extra tools in the install bin folder (for example ffmpeg.exe) are left alone. Only after the new
+/// version is confirmed does the script remove old files that are not part of the new version.
 /// </summary>
 public static class AppUpdater
 {
@@ -689,21 +690,32 @@ public static class AppUpdater
     // Apply script (uninstall silently, install the new setup, restore extra bin tools)
     // =====================================================================
 
-    /// <summary>PowerShell script text that runs after Spektor exits. Pure: used by the checks too.</summary>
-    public static string BuildApplyScript(string updatesDir, string installDir, string setupPath, int processId)
+    /// <summary>
+    /// PowerShell script text that runs after Spektor exits. Pure: used by the checks too. It installs
+    /// the new setup over the current version, checks that Spektor.dll reports the expected version,
+    /// and only then removes files from the previous install-files.txt that are not in the new list.
+    /// </summary>
+    public static string BuildApplyScript(string updatesDir, string installDir, string setupPath, int processId, string expectedVersion)
     {
         var script = new StringBuilder();
         script.AppendLine("$ErrorActionPreference = 'SilentlyContinue'");
         script.AppendLine("$updates = " + Quote(updatesDir));
         script.AppendLine("$installDir = " + Quote(installDir));
         script.AppendLine("$setup = " + Quote(setupPath));
+        script.AppendLine("$expectedVersion = " + Quote(expectedVersion));
         script.AppendLine("$log = Join-Path $updates " + Quote(ApplyLogFileName));
         script.AppendLine("$lock = Join-Path $updates " + Quote(UpdateLockFileName));
-        script.AppendLine("$backup = Join-Path $updates 'bin-backup'");
+        script.AppendLine("$fileList = Join-Path $installDir 'install-files.txt'");
         script.AppendLine("function Write-Log([string]$text) {");
         script.AppendLine("    Add-Content -LiteralPath $log -Value ('[{0}] {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $text)");
         script.AppendLine("}");
         script.AppendLine("Write-Log " + Quote($"update started for process {processId}"));
+        script.AppendLine("$oldFiles = @()");
+        script.AppendLine("$hadOldList = $false");
+        script.AppendLine("if (Test-Path -LiteralPath $fileList) {");
+        script.AppendLine("    $oldFiles = @(Get-Content -LiteralPath $fileList)");
+        script.AppendLine("    $hadOldList = $true");
+        script.AppendLine("}");
         script.AppendLine("$deadline = (Get-Date).AddSeconds(60)");
         script.AppendLine($"while ((Get-Process -Id {processId} -ErrorAction SilentlyContinue) -and ((Get-Date) -lt $deadline)) {{");
         script.AppendLine("    Start-Sleep -Milliseconds 250");
@@ -714,46 +726,41 @@ public static class AppUpdater
         script.AppendLine("    Start-Sleep -Milliseconds 500");
         script.AppendLine("}");
         script.AppendLine("Set-Content -LiteralPath $lock -Value 'updating'");
-        script.AppendLine("Write-Log 'saving extra tools from the bin folder'");
-        script.AppendLine("Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction SilentlyContinue");
-        script.AppendLine("$bin = Join-Path $installDir 'bin'");
-        script.AppendLine("if (Test-Path -LiteralPath $bin) {");
-        script.AppendLine("    New-Item -ItemType Directory -Force -Path $backup | Out-Null");
-        script.AppendLine("    $bundled = @('mpv.exe', 'yt-dlp.exe', 'README.txt')");
-        script.AppendLine("    Get-ChildItem -LiteralPath $bin -File | Where-Object { $bundled -notcontains $_.Name } | ForEach-Object {");
-        script.AppendLine("        Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $backup $_.Name) -Force");
-        script.AppendLine("    }");
-        script.AppendLine("}");
-        script.AppendLine("$uninstaller = Join-Path $installDir 'Uninstall.exe'");
-        script.AppendLine("if (Test-Path -LiteralPath $uninstaller) {");
-        script.AppendLine("    Write-Log 'uninstalling the current version (user data is kept)'");
-        script.AppendLine("    Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait");
-        script.AppendLine("    for ($i = 0; $i -lt 300; $i++) {");
-        script.AppendLine("        if (-not (Test-Path -LiteralPath (Join-Path $installDir 'Spektor.exe'))) { break }");
-        script.AppendLine("        Start-Sleep -Milliseconds 300");
-        script.AppendLine("    }");
-        script.AppendLine("    Start-Sleep -Milliseconds 500");
-        script.AppendLine("    Write-Log 'uninstall finished'");
-        script.AppendLine("} else {");
-        script.AppendLine("    Write-Log 'no uninstaller found; installing over the current folder'");
-        script.AppendLine("}");
-        script.AppendLine("Write-Log 'installing the new version'");
+        script.AppendLine("Write-Log 'installing the new version over the current one'");
         script.AppendLine("Start-Process -FilePath $setup -ArgumentList ('/S /D=' + $installDir) -Wait");
         script.AppendLine("Write-Log 'install finished'");
-        script.AppendLine("if (Test-Path -LiteralPath $backup) {");
-        script.AppendLine("    $newBin = Join-Path $installDir 'bin'");
-        script.AppendLine("    New-Item -ItemType Directory -Force -Path $newBin | Out-Null");
-        script.AppendLine("    Get-ChildItem -LiteralPath $backup -File | ForEach-Object {");
-        script.AppendLine("        Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $newBin $_.Name) -Force");
-        script.AppendLine("    }");
-        script.AppendLine("    Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction SilentlyContinue");
-        script.AppendLine("    Write-Log 'restored extra tools from the bin folder'");
+        script.AppendLine("$dll = Join-Path $installDir 'Spektor.dll'");
+        script.AppendLine("$installedVersion = ''");
+        script.AppendLine("if (Test-Path -LiteralPath $dll) {");
+        script.AppendLine("    $installedVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($dll).FileVersion");
         script.AppendLine("}");
-        script.AppendLine("if (Test-Path -LiteralPath (Join-Path $installDir 'Spektor.exe')) {");
-        script.AppendLine("    Write-Log 'update finished'");
+        script.AppendLine("if ($installedVersion -eq $expectedVersion) {");
+        script.AppendLine("    Write-Log ('update finished: version ' + $installedVersion)");
+        script.AppendLine("    if ($hadOldList -and (Test-Path -LiteralPath $fileList)) {");
+        script.AppendLine("        $newFiles = @{}");
+        script.AppendLine("        Get-Content -LiteralPath $fileList | ForEach-Object {");
+        script.AppendLine("            $entry = \"$_\".Trim()");
+        script.AppendLine("            if ($entry.Length -gt 0) { $newFiles[$entry.ToLowerInvariant()] = $true }");
+        script.AppendLine("        }");
+        script.AppendLine("        $removed = 0");
+        script.AppendLine("        foreach ($entry in $oldFiles) {");
+        script.AppendLine("            $name = \"$entry\".Trim()");
+        script.AppendLine("            if ($name.Length -eq 0) { continue }");
+        script.AppendLine("            if ($name.StartsWith('\\') -or $name.StartsWith('/') -or $name.Contains(':') -or $name.Contains('..')) { continue }");
+        script.AppendLine("            if ($newFiles.ContainsKey($name.ToLowerInvariant())) { continue }");
+        script.AppendLine("            $old = Join-Path $installDir $name");
+        script.AppendLine("            if (Test-Path -LiteralPath $old) {");
+        script.AppendLine("                Remove-Item -LiteralPath $old -Force -ErrorAction SilentlyContinue");
+        script.AppendLine("                $removed++");
+        script.AppendLine("            }");
+        script.AppendLine("        }");
+        script.AppendLine("        Write-Log ('removed {0} old file(s) not in the new version' -f $removed)");
+        script.AppendLine("    } else {");
+        script.AppendLine("        Write-Log 'no file list from the previous version; skipped old-file cleanup'");
+        script.AppendLine("    }");
         script.AppendLine("    Remove-Item -LiteralPath $setup -Force -ErrorAction SilentlyContinue");
         script.AppendLine("} else {");
-        script.AppendLine("    Write-Log 'update failed: Spektor.exe was not found after install'");
+        script.AppendLine("    Write-Log ('update failed: Spektor.dll reports version [{0}], expected {1}. The previous version stays in place.' -f $installedVersion, $expectedVersion)");
         script.AppendLine("}");
         script.AppendLine("Remove-Item -LiteralPath $lock -Force -ErrorAction SilentlyContinue");
         return script.ToString();
@@ -762,14 +769,15 @@ public static class AppUpdater
     private static string Quote(string? value) => "'" + (value ?? "").Replace("'", "''") + "'";
 
     /// <summary>Writes apply-update.ps1 and starts it hidden. It waits for this process to exit first.</summary>
-    public static bool LaunchApplyScript(string installDir, string setupPath)
+    public static bool LaunchApplyScript(string installDir, string setupPath, Version targetVersion)
     {
         try
         {
             var updatesDir = UpdatesDirectory;
             Directory.CreateDirectory(updatesDir);
             var scriptPath = Path.Combine(updatesDir, ApplyScriptFileName);
-            var script = BuildApplyScript(updatesDir, installDir, setupPath, Environment.ProcessId);
+            var expectedVersion = FormatVersion(NormalizeVersion(targetVersion)) + ".0";
+            var script = BuildApplyScript(updatesDir, installDir, setupPath, Environment.ProcessId, expectedVersion);
             File.WriteAllText(scriptPath, script, new UTF8Encoding(true));
             var startInfo = new ProcessStartInfo
             {

@@ -7,7 +7,7 @@ All notable changes to Spektor are listed here. Versions follow
 
 ### **Highlights**
 
-·	**Automatic updates.** With **Keep Spektor up to date automatically** on (the default), Spektor checks GitHub for a newer release after it starts and downloads the installer in the background. The update installs when you close Spektor: the old version is uninstalled silently, your settings, history, projects and extra tools in `bin` stay, then the new version is installed to the same folder.
+·	**Automatic updates.** With **Keep Spektor up to date automatically** on (the default), Spektor checks GitHub for a newer release after it starts and downloads the installer in the background. The update installs when you close Spektor: the new setup installs over the old version, your settings, history, projects and extra tools in `bin` stay, the new version is checked, then old files that are not part of the new version are removed. A failed setup leaves the old version in place.
 
 ·	**What's new after each update.** The next start shows the release notes of the new version in a **What's new** window.
 

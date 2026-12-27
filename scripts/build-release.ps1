@@ -35,6 +35,15 @@ if (Test-Path docs\screenshots) {
     Copy-Item -Recurse docs\screenshots (Join-Path $publishDir "docs\screenshots")
 }
 
+# File list for the automatic updater: after an in-place update, files from the previous list that are
+# not in the new list are removed. Written last so it covers every packaged file except itself.
+$manifest = Join-Path $publishDir "install-files.txt"
+if (Test-Path $manifest) { Remove-Item $manifest -Force }
+$manifestLines = Get-ChildItem -LiteralPath $publishDir -Recurse -File |
+    ForEach-Object { $_.FullName.Substring($publishDir.Length + 1) } |
+    Sort-Object
+Set-Content -LiteralPath $manifest -Value $manifestLines -Encoding UTF8
+
 New-Item -ItemType Directory -Force $distDir | Out-Null
 $zip = Join-Path $distDir "Spektor-$Version-win-x64.zip"
 Write-Host "Creating $zip..."

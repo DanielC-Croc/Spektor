@@ -108,8 +108,8 @@ public partial class MainWindow
 
     /// <summary>
     /// Called at the end of shutdown, after settings, resume state and projects are flushed. Saves the
-    /// release notes for the What's new window and starts the hidden script that uninstalls the old
-    /// version, keeps user data, installs the new setup and restores extra tools from bin.
+    /// release notes for the What's new window and starts the hidden script that installs the new
+    /// setup over the current version, checks the new version and then removes old leftover files.
     /// </summary>
     private void LaunchReadyUpdateOnExit()
     {
@@ -131,7 +131,7 @@ public partial class MainWindow
 
         var versionText = AppUpdater.FormatVersion(ready.Version);
         AppUpdater.WritePendingChangelog(AppUpdater.UpdatesDirectory, versionText, ready.Notes);
-        if (AppUpdater.LaunchApplyScript(installDirectory, ready.SetupPath))
+        if (AppUpdater.LaunchApplyScript(installDirectory, ready.SetupPath, ready.Version))
         {
             PlaybackDiagnostics.Log("update", $"installer script started for {versionText}");
         }

@@ -64,6 +64,8 @@ dotnet publish src/Spektor/Spektor.csproj -c Release -r win-x64 --self-contained
 2. Makes `dist\Spektor-<version>-win-x64.zip` from that folder.
 3. Compiles `installer\setup.nsi` and `installer\portable.nsi` with NSIS into
    `dist\Spektor-<version>_setup.exe` and `dist\Spektor-<version>_portable.exe`.
+4. Writes `install-files.txt` into `publish\package` (relative paths of every packaged file). The
+   automatic updater uses it to remove files from the previous version after an in-place update.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1
@@ -110,9 +112,12 @@ used only when all of these are true:
 - It has an asset named `Spektor-<version>_setup.exe`.
 
 The newest matching release is downloaded to `%LOCALAPPDATA%\Spektor\updates`. On app close, a hidden
-PowerShell script (`updates\apply-update.ps1`, log in `apply-update.log`) waits for the app to exit, runs
-`Uninstall.exe /S` (silent uninstall keeps `%LOCALAPPDATA%\Spektor`), installs the new setup silently
-into the same folder, restores extra files from the install `bin` folder and deletes the installer. The
+PowerShell script (`updates\apply-update.ps1`, log in `apply-update.log`) waits for the app to exit and
+installs the new setup silently over the current folder (`/S /D=<install folder>`). It never runs
+`Uninstall.exe`. Afterwards it reads `FileVersion` from `Spektor.dll` and compares it with the target
+version; only on a match does it delete files listed in the previous `install-files.txt` that are not in
+the new list, then delete the installer. A failed setup or a wrong version leaves the previous app in
+place and logs the result. `build-release.ps1` writes `install-files.txt` into `publish\package`. The
 script writes `updates\installing.lock` while it runs; a start during that time shows a short message.
 
 Release bodies of all skipped newer versions are saved in `updates\pending-changelog.json`; the next

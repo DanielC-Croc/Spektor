@@ -765,15 +765,20 @@ With **Keep Spektor up to date automatically** on (default), Spektor asks GitHub
 `DanielC-Croc/Spektor` a few seconds after startup. If a newer version exists, it downloads its
 `Spektor-<version>_setup.exe` into `%LOCALAPPDATA%\Spektor\updates` in the background and shows a toast.
 
-The update installs when you close Spektor. A hidden PowerShell script waits for the app to exit, runs
-`Uninstall.exe /S` (silent uninstall keeps `%LOCALAPPDATA%\Spektor`), runs the new setup silently into the
-same folder, and copies back extra tools you put in the install `bin` folder (for example `ffmpeg.exe`).
-Settings, recent items, resume positions, projects, models and thumbnails stay as they are. Steps are
-written to `%LOCALAPPDATA%\Spektor\updates\apply-update.log`. The next start shows a **What's new**
-window with the release notes of every version you skipped.
+The update installs when you close Spektor. A hidden PowerShell script waits for the app to exit, then
+runs the new setup silently over the current version in the same folder. It does not uninstall the old
+version first, so a failed setup leaves the old app in place. After the setup, the script checks that
+`Spektor.dll` reports the new version. Only then does it remove old files that are not part of the new
+version (from `install-files.txt` in the install folder) and delete the installer. Settings, recent
+items, resume positions, projects, models, thumbnails and extra tools you put in the install `bin`
+folder (for example `ffmpeg.exe`) stay as they are. Steps are written to
+`%LOCALAPPDATA%\Spektor\updates\apply-update.log`. The next start shows a **What's new** window with the
+release notes of every version you skipped.
 
 - The update check needs the setup install (`%LOCALAPPDATA%\Programs\Spektor` by default). Portable and
   zip copies never update themselves.
+- The old-file cleanup reads `install-files.txt`, which every package has. An update from 1.0.0 has no
+  previous file list, so old files from 1.0.0 that the new version does not ship stay in the folder.
 - Drafts, prereleases, tags that are not newer than the running version, and releases without a
   `_setup.exe` file are ignored.
 - If you start Spektor while the update is still installing, it shows a short message and closes. Open
@@ -890,7 +895,8 @@ window with the release notes of every version you skipped.
 - Spektor runs one window per Windows user session. A second launch hands its arguments to the open
   window and exits; it does not open a second window.
 - Automatic updates apply to the setup install only; portable and zip copies are replaced by hand. The
-  check contacts GitHub, so with no internet connection Spektor stays on the current version.
+  new setup installs over the old version, so a failed setup leaves the old version in place. The check
+  contacts GitHub, so with no internet connection Spektor stays on the current version.
 - Export and Library thumbnails need `ffmpeg.exe` and `ffprobe.exe`, which are not bundled (install
   steps are in `README.md`). Export uses
   software encoders only, so exports are slower than hardware-accelerated tools. VP9/WebM and AV1 encodes are

@@ -85,14 +85,19 @@ internal static partial class Program
             @"C:\Users\O'Brien\AppData\Local\Spektor\updates",
             @"C:\Users\O'Brien\AppData\Local\Programs\Spektor",
             @"C:\updates\Spektor-1.2.0_setup.exe",
-            4242);
+            4242,
+            "1.2.0.0");
         Check(script.Contains("O''Brien", StringComparison.Ordinal), "single quotes in paths are escaped for PowerShell");
-        Check(script.Contains("Uninstall.exe", StringComparison.Ordinal) && script.Contains("-ArgumentList '/S' -Wait", StringComparison.Ordinal), "the apply script runs the uninstaller silently");
-        Check(script.Contains("'/S /D=' + $installDir", StringComparison.Ordinal), "the apply script installs the setup silently into the same folder");
+        Check(script.Contains("'/S /D=' + $installDir", StringComparison.Ordinal), "the apply script installs the setup silently over the current folder");
+        Check(!script.Contains("Uninstall.exe", StringComparison.Ordinal), "the apply script does not run the uninstaller");
+        Check(!script.Contains("bin-backup", StringComparison.Ordinal), "an in-place install needs no bin backup");
         Check(script.Contains("Get-Process -Id 4242", StringComparison.Ordinal), "the apply script waits for the old process");
-        Check(script.Contains("bin-backup", StringComparison.Ordinal) && script.Contains("mpv.exe", StringComparison.Ordinal), "the apply script backs up extra tools in bin");
+        Check(script.Contains("Spektor.dll", StringComparison.Ordinal) && script.Contains("$expectedVersion = '1.2.0.0'", StringComparison.Ordinal), "the apply script checks the installed version after setup");
+        Check(script.Contains("install-files.txt", StringComparison.Ordinal), "the apply script reads the install file list");
+        Check(script.Contains("Remove-Item -LiteralPath $old -Force", StringComparison.Ordinal), "the apply script removes old files not in the new version");
         Check(script.Contains("installing.lock", StringComparison.Ordinal), "the apply script writes the update lock");
-        Check(script.IndexOf("Uninstall.exe", StringComparison.Ordinal) < script.IndexOf("installing the new version", StringComparison.Ordinal), "uninstall runs before install");
+        Check(script.IndexOf("Start-Process -FilePath $setup", StringComparison.Ordinal) < script.IndexOf("foreach ($entry in $oldFiles)", StringComparison.Ordinal), "old-file cleanup runs only after the setup");
+        Check(script.IndexOf("$installedVersion -eq $expectedVersion", StringComparison.Ordinal) < script.IndexOf("foreach ($entry in $oldFiles)", StringComparison.Ordinal), "old-file cleanup runs only after the new version is confirmed");
 
         // Pending changelog and lock files
         using var dir = new TempDir("updater");

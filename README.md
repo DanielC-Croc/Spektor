@@ -19,7 +19,7 @@ with `yt-dlp.exe`. There is no Electron, WebView2 or browser engine.
 - **Subtitles**: site subtitles, OpenSubtitles search (your own API key), and optional speech captions through whisper.cpp.
 - **Details**: read and edit media metadata.
 - **Library**: capture-folder thumbnails.
-- **Auto-update**: checks GitHub for a newer release after startup, downloads it in the background and installs it when you close the app. The next start shows what's new. On by default; turn it off in Settings > Updates. Works with the setup install.
+- **Auto-update**: checks GitHub for a newer release after startup, downloads it in the background and installs it over the current version when you close the app. A failed install leaves the old version in place. The next start shows what's new. On by default; turn it off in Settings > Updates. Works with the setup install.
 - **Delete with Undo**: delete a local video from the app. An 8-second toast can restore the file, its recent card and its position.
 - **Explorer entries**: "Open in Spektor" and "Open with Spektor Editor" in the right-click menu (optional).
 
