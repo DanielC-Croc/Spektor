@@ -113,6 +113,9 @@ public partial class SettingsWindow : Window
         PasswordPlaceholder.Visibility = string.IsNullOrEmpty(PasswordBox.Password) ? Visibility.Visible : Visibility.Collapsed;
         UpdateTokenStatus();
 
+        AutoUpdateCheck.IsChecked = current.AutoUpdateEnabled;
+        UpdateStatusText.Text = $"Installed version: {AppUpdater.CurrentVersionText}. Click Check now to ask GitHub for a newer release.";
+
         AutoSubsCheck.IsChecked = current.AutoLoadBuiltInSubtitles;
         _subtitleLanguageOptions = BuildSubtitleLanguageOptions();
         SubtitlePreferenceBox.ItemsSource = _subtitleLanguageOptions;
@@ -975,6 +978,7 @@ public partial class SettingsWindow : Window
         updated.FfmpegPath = ffmpegPath;
         updated.FfprobePath = ffprobePath;
         updated.ExplorerContextMenuEnabled = ExplorerMenuCheck.IsChecked == true;
+        updated.AutoUpdateEnabled = AutoUpdateCheck.IsChecked == true;
         updated.AutoLoadBuiltInSubtitles = AutoSubsCheck.IsChecked == true;
         updated.SubtitleLanguage = (SubtitlePreferenceBox.SelectedItem as LanguageOption)?.Code ?? "en";
         updated.SpeechFallbackEnabled = SpeechFallbackCheck.IsChecked == true;
@@ -1024,6 +1028,55 @@ public partial class SettingsWindow : Window
         Result = updated;
         DialogResult = true;
         Close();
+    }
+
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        if (CheckUpdatesButton is null || UpdateStatusText is null)
+        {
+            return;
+        }
+
+        CheckUpdatesButton.IsEnabled = false;
+        UpdateStatusText.Text = "Checking GitHub for releases...";
+        try
+        {
+            var result = await AppUpdater.CheckLatestAsync();
+            if (UpdateStatusText is null)
+            {
+                return;
+            }
+
+            if (result.HasError)
+            {
+                UpdateStatusText.Text = result.Error;
+            }
+            else if (!result.HasUpdate || result.NewerVersion is null)
+            {
+                UpdateStatusText.Text = $"You have the latest version ({AppUpdater.CurrentVersionText}).";
+            }
+            else
+            {
+                var versionText = AppUpdater.FormatVersion(result.NewerVersion);
+                UpdateStatusText.Text = AutoUpdateCheck?.IsChecked == true
+                    ? $"Spektor {versionText} is available. It installs when you close Spektor."
+                    : $"Spektor {versionText} is available on GitHub. Turn on automatic updates or download it from the Releases page.";
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            if (UpdateStatusText is not null)
+            {
+                UpdateStatusText.Text = "The update check was cancelled.";
+            }
+        }
+        finally
+        {
+            if (CheckUpdatesButton is not null)
+            {
+                CheckUpdatesButton.IsEnabled = true;
+            }
+        }
     }
 
     private static string CleanPath(string? path)

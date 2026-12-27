@@ -19,6 +19,7 @@ with `yt-dlp.exe`. There is no Electron, WebView2 or browser engine.
 - **Subtitles**: site subtitles, OpenSubtitles search (your own API key), and optional speech captions through whisper.cpp.
 - **Details**: read and edit media metadata.
 - **Library**: capture-folder thumbnails.
+- **Auto-update**: checks GitHub for a newer release after startup, downloads it in the background and installs it when you close the app. The next start shows what's new. On by default; turn it off in Settings > Updates. Works with the setup install.
 - **Delete with Undo**: delete a local video from the app. An 8-second toast can restore the file, its recent card and its position.
 - **Explorer entries**: "Open in Spektor" and "Open with Spektor Editor" in the right-click menu (optional).
 
@@ -30,9 +31,9 @@ Get the latest release from the [Releases page](../../releases/latest).
 
 | File | Use |
 | --- | --- |
-| `Spektor-1.0.0_setup.exe` | Recommended. Installs for the current Windows user only. No admin rights needed. Adds Start Menu and desktop shortcuts. |
-| `Spektor-1.0.0_portable.exe` | Single file. First run unpacks the app into a `Spektor-1.0.0` folder next to the exe and starts it. No install and no registry entries. |
-| `Spektor-1.0.0-win-x64.zip` | Plain folder with `Spektor.exe` and `bin\`. Extract and run. |
+| `Spektor-1.1.0_setup.exe` | Recommended. Installs for the current Windows user only. No admin rights needed. Adds Start Menu and desktop shortcuts. Updates itself when a new release is out. |
+| `Spektor-1.1.0_portable.exe` | Single file. First run unpacks the app into a `Spektor-1.1.0` folder next to the exe and starts it. No install and no registry entries. |
+| `Spektor-1.1.0-win-x64.zip` | Plain folder with `Spektor.exe` and `bin\`. Extract and run. |
 
 All three include the .NET 8 runtime, `mpv.exe` v0.42.0 and `yt-dlp.exe` 2026.12.12. Nothing else is
 needed for playback or links.
@@ -90,9 +91,9 @@ You can also keep the two files anywhere and set their paths in Settings, under 
 
 Spektor has no telemetry and no accounts. It sends no usage data.
 
-The app contacts the network only for links you open (through yt-dlp and mpv) and for features you
-turn on: OpenSubtitles search and login with your own key, and the whisper model download from
-Hugging Face. Settings, recent items, resume positions, logs and saved editor projects stay on your
+The app contacts the network only for links you open (through yt-dlp and mpv), the update check on
+GitHub (when auto-update is on, or when you click **Check now** in Settings), and features you turn on:
+OpenSubtitles search and login with your own key, and the whisper model download from Hugging Face. Settings, recent items, resume positions, logs and saved editor projects stay on your
 PC under `%LOCALAPPDATA%\Spektor`. When you delete a local video in the app, the file moves to
 `%LOCALAPPDATA%\Spektor\trash` and is deleted for good when the 8-second undo window ends.
 

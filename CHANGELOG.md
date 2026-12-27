@@ -3,6 +3,18 @@
 All notable changes to Spektor are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-27
+
+### **Highlights**
+
+·	**Automatic updates.** With **Keep Spektor up to date automatically** on (the default), Spektor checks GitHub for a newer release after it starts and downloads the installer in the background. The update installs when you close Spektor: the old version is uninstalled silently, your settings, history, projects and extra tools in `bin` stay, then the new version is installed to the same folder.
+
+·	**What's new after each update.** The next start shows the release notes of the new version in a **What's new** window.
+
+·	**Updates settings page.** Turn automatic updates off, see the installed version, and use **Check now** for a manual GitHub check.
+
+·	**Automatic updates work with the setup install.** Portable and zip copies keep manual updates.
+
 ## [1.0.0] - 2026-12-26
 
 First public release.

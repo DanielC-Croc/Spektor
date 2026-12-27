@@ -6,10 +6,10 @@
 Unicode true
 
 !ifndef VERSION
-  !define VERSION "1.0.0"
+  !define VERSION "1.1.0"
 !endif
 !ifndef VERSION4
-  !define VERSION4 "1.0.0.0"
+  !define VERSION4 "1.1.0.0"
 !endif
 ; Paths are relative to this script's folder (installer\).
 !ifndef SOURCE_DIR

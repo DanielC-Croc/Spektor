@@ -68,7 +68,7 @@ dotnet publish src/Spektor/Spektor.csproj -c Release -r win-x64 --self-contained
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1
 # NSIS in a custom folder (the NSIS zip works without install; unzip it anywhere):
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1 -Version 1.0.0 -NsisDir C:\tools\nsis-3.10
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1 -Version 1.1.0 -NsisDir C:\tools\nsis-3.10
 ```
 
 The script finds `makensis.exe` in `-NsisDir`, then `NSIS_DIR`, `C:\Program Files (x86)\NSIS`,
@@ -77,9 +77,9 @@ The script finds `makensis.exe` in `-NsisDir`, then `NSIS_DIR`, `C:\Program File
 - `_setup.exe` installs for the current user only (`%LOCALAPPDATA%\Programs\Spektor`, no admin
   rights), adds Start Menu entries, an optional desktop shortcut, and an uninstaller in Windows
   Settings > Apps. Uninstall keeps `%LOCALAPPDATA%\Spektor` unless the user agrees to delete it.
-- `_portable.exe` is a single file. First run unpacks the app into a `Spektor-1.0.0` folder next to
+- `_portable.exe` is a single file. First run unpacks the app into a `Spektor-1.1.0` folder next to
   the exe and starts `Spektor.exe`; later runs start at once. If the exe folder is read-only, the app
-  unpacks to `%LOCALAPPDATA%\Programs\Spektor-1.0.0` instead.
+  unpacks to `%LOCALAPPDATA%\Programs\Spektor-1.1.0` instead.
 
 Do not commit the helper binaries. `bin\*.exe` is ignored because `mpv.exe` is about 160 MB and
 GitHub rejects files over 100 MB. Ship them in the release assets only.
@@ -93,9 +93,32 @@ GitHub rejects files over 100 MB. Ship them in the release assets only.
 2. Run the build and the full checks with real ffmpeg and mpv (see below).
 3. Run `scripts\build-release.ps1 -Version <version>`.
 4. Test the setup exe, the portable exe and the zip on a clean Windows account or a fresh PC.
-5. Commit, tag `v<version>`, create a GitHub release and attach the files from `dist\`.
+5. Commit, tag `v<version>`, create a GitHub release, paste the new `CHANGELOG.md` section into the
+   release notes (auto-updated apps show that text in the **What's new** window) and attach the files
+   from `dist\`.
 6. If you update `mpv.exe` or `yt-dlp.exe`, update the versions listed in
    `THIRD-PARTY-NOTICES.md` and `CHANGELOG.md`.
+
+## Automatic updates
+
+When Spektor runs from the setup install and `autoUpdateEnabled` is on, it checks
+`https://api.github.com/repos/DanielC-Croc/Spektor/releases` a few seconds after startup. A release is
+used only when all of these are true:
+
+- It is not a draft or a prerelease.
+- Its tag parses as a version newer than the running app (`v1.1.0`).
+- It has an asset named `Spektor-<version>_setup.exe`.
+
+The newest matching release is downloaded to `%LOCALAPPDATA%\Spektor\updates`. On app close, a hidden
+PowerShell script (`updates\apply-update.ps1`, log in `apply-update.log`) waits for the app to exit, runs
+`Uninstall.exe /S` (silent uninstall keeps `%LOCALAPPDATA%\Spektor`), installs the new setup silently
+into the same folder, restores extra files from the install `bin` folder and deletes the installer. The
+script writes `updates\installing.lock` while it runs; a start during that time shows a short message.
+
+Release bodies of all skipped newer versions are saved in `updates\pending-changelog.json`; the next
+start shows them in **What's new** and deletes the file (a matching `CHANGELOG.md` section is the fallback
+when the body is empty). So every release needs its `CHANGELOG.md` section as the release body and the
+setup asset attached.
 
 ## Changelog format
 
@@ -142,6 +165,7 @@ src/Spektor/
   MainWindow.Editor.cs           Editor Mode: enter/exit, snapshot, transport, clip edits, export requests
   MainWindow.EditorLayers.cs     Editor Mode: timeline layers, live layer preview, clip tool, Properties, track headers
   MainWindow.Tools.cs            Recent page, delete with undo, hover preview, storyboard, subtitle lane, audio, chapters, hotkeys, cheat sheet
+  MainWindow.Updates.cs          Auto-update: startup GitHub check, background download, install on close, What's new dialog
   Controls/SeekBar.cs            Custom-drawn seek bar with buffered-ahead range, loop markers and chapter ticks
   Controls/BufferBar.cs          Thin loaded-in-RAM bar drawn above the seek bar
   Controls/VideoHost.cs          HwndHost for --wid; subclasses mpv's child window for hover/drag/double-click
@@ -156,6 +180,7 @@ src/Spektor/
   Models/AppSettings.cs          Persisted settings
   Models/MediaModels.cs          Header parser/sanitizer, quality, tracks, subtitle models
   Models/EditorModels.cs         Crop settings, clips, layers, layer text options, clipboard, clip export requests
+  Services/AppUpdater.cs        GitHub release check, installer download, What's new notes, apply script
   Services/BinaryLocator.cs      Finds mpv/yt-dlp/ffmpeg/ffprobe in .\bin or configured paths
   Services/PlaybackSession.cs    Playback state, queue, commands, captions, and IPlaybackEngine seam
   Services/PlaybackStallWatch.cs Silent-stall watchdog for streaming links
@@ -212,6 +237,7 @@ src/Spektor/
   Views/MediaDetailsWindow.xaml(.cs) Details metadata window (read, edit, add and remove tags)
   Views/ConverterWindow.xaml(.cs) Export window (regular, batch, modal clip mode, presets)
   Views/LibraryWindow.xaml(.cs) Non-modal Library window (playlist queue with .m3u load/save + capture thumbnails)
+  Views/WhatsNewWindow.xaml(.cs) Release notes shown once after an automatic update
   Views/AddAudioWindow.xaml(.cs) External audio URL/file dialog
   Views/ExitEditorDialog.xaml(.cs) Editor Mode exit confirmation
   Views/NamePromptDialog.xaml(.cs) Preset name prompt
@@ -229,18 +255,20 @@ src/Spektor.Checks/
   Program.FrameRateChecks.cs     Frame rate badge, per-title prefs, export and clip plans, metadata/image edit helpers, real ffmpeg frame rate E2E (env-gated)
   Program.RealMpvChecks.cs       Real bundled mpv seek-to-end, seek-back and hover frame extraction checks (env-gated)
   Program.TrashChecks.cs         LocalFileTrash: stage, undo, discard, restore rename, stale purge
+  Program.UpdateChecks.cs        AppUpdater: version tags, release list, changelog text, apply script, pending notes
 ```
 
 ## Checks
 
 No test framework or NuGet package is used. The console runner returns exit code 1 when a check fails.
-It has 25 checks that run by default, plus 6 real-tool checks when `SPEKTOR_FFMPEG_E2E=1`.
+It has 26 checks that run by default, plus 6 real-tool checks when `SPEKTOR_FFMPEG_E2E=1`.
 
 Default checks: media intake, image file routing and zoom math, binary lookup, the playback session
 against a fake engine (queue, errors, audio-only, subtitles, failures, local playback, replay, link
 timeout, skip-to-end), editor timeline helpers, converter plans and progress, Explorer verbs with an
 in-memory registry, local file trash (stage, undo, discard, rename on clash, stale purge),
-single-instance framing, pure services (settings, editor math/document, cues, audio filters, `.m3u`,
+single-instance framing, auto-update helpers (version tags, release-list parsing, changelog text, apply
+script, pending notes), pure services (settings, editor math/document, cues, audio filters, `.m3u`,
 title state, presets, preview helpers), editor extensions (clip window, layers, clipboard, text,
 audio effects, accent, project cache), playback extras (editor hold, loops, chapters, resume,
 per-title memory, repeat/shuffle, screenshots), clip plans (plain and layered), and frame rate plans

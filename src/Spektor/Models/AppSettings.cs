@@ -70,6 +70,9 @@ public sealed class AppSettings
     /// <summary>Remember resume positions, recent items and per-title choices.</summary>
     public bool RememberPlaybackState { get; set; } = true;
 
+    /// <summary>Check GitHub for a newer release on startup and install it when Spektor closes.</summary>
+    public bool AutoUpdateEnabled { get; set; } = true;
+
     /// <summary>Global accent color as #RRGGBB. Drives selection highlights, the playhead and accent buttons.</summary>
     public string AccentColor { get; set; } = ThemeAccent.DefaultHex;
 

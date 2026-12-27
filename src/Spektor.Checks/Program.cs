@@ -37,6 +37,7 @@ internal static partial class Program
             ("ShellIntegration: Explorer verbs in memory store", ShellIntegrationChecks),
             ("LocalFileTrash: stage, undo, discard, restore rename, stale purge", LocalFileTrashChecks),
             ("SingleInstance: wire format and names", SingleInstanceChecks),
+            ("AppUpdater: version tags, release list, changelog text, apply script, pending notes", AppUpdaterChecks),
             ("Pure services: settings, editor math/document, cues, audio, m3u, titles, presets, preview", PureServicesChecks),
             ("Editor extensions: new clip window, empty layers, clipboard, pixel text, audio effects, accent, project cache", EditorExtensionChecks),
             ("Playback: editor hold, loops, chapters, resume, per-title, repeat/shuffle, audio filters, screenshots", PlaybackExtraChecks),

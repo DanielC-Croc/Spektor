@@ -336,6 +336,9 @@ public partial class MainWindow : Window
             {
                 await HandleShellActivationAsync(_startupArgs);
             }
+
+            StartAutoUpdateCheck();
+            ShowPendingUpdateChangelog();
         }
         catch (Exception ex)
         {
@@ -407,6 +410,7 @@ public partial class MainWindow : Window
         _converterWindow?.UpdateSettings(_settings);
         _libraryWindow?.UpdateSettings(_settings);
         ApplyToolSettings();
+        ApplyAutoUpdateSetting();
 
         // Update the header User-Agent field only if the user has not typed a custom value.
         var currentUa = HeaderSanitizer.CleanOrEmpty(HeaderUserAgentBox.Text);
@@ -5838,6 +5842,25 @@ public partial class MainWindow : Window
         }
         finally
         {
+            try
+            {
+                // Stop a download that is still running; a finished download is applied now.
+                _updateCts?.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+
+            try
+            {
+                // State is flushed: let a downloaded update replace the app while it closes.
+                LaunchReadyUpdateOnExit();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                PlaybackDiagnostics.Log("update", "could not start the installer: " + ex.Message);
+            }
+
             _shutdownComplete = true;
             _ = Dispatcher.BeginInvoke(new Action(() =>
             {

@@ -62,6 +62,8 @@
                         <Button Content="Built-in subtitles" Tag="SubtitlesSection" Style="{StaticResource SettingsNavButton}" Click="SettingsNav_Click" />
                         <Button Content="Speech captions" Tag="SpeechSection" Style="{StaticResource SettingsNavButton}" Click="SettingsNav_Click" />
                         <Button Content="OpenSubtitles" Tag="OpenSubtitlesSection" Style="{StaticResource SettingsNavButton}" Click="SettingsNav_Click" />
+                        <TextBlock Style="{StaticResource SettingsNavGroup}" Text="APP" />
+                        <Button Content="Updates" Tag="UpdatesSection" Style="{StaticResource SettingsNavButton}" Click="SettingsNav_Click" />
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>
@@ -756,6 +758,37 @@
                                     Content="Forget token"
                                     Style="{StaticResource DenseButton}"
                                     Click="ForgetToken_Click" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 14. Updates -->
+                <Border x:Name="UpdatesSection" Style="{StaticResource SectionPanel}" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitleText}" Text="Updates" />
+                        <CheckBox x:Name="AutoUpdateCheck"
+                                  Style="{StaticResource DarkCheckBox}"
+                                  Margin="0,12,0,0"
+                                  Content="Keep Spektor up to date automatically" />
+                        <TextBlock Style="{StaticResource HintText}" Margin="25,4,0,0" TextWrapping="Wrap"
+                                   Text="Spektor checks GitHub for a new release when it starts and downloads it in the background. The update installs when you close Spektor: the old version is uninstalled without touching your settings, projects, history or the tools in the bin folder, then the new version is installed. The next start shows what's new. Works with the setup install; portable and zip copies are not updated automatically." />
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="UpdateStatusText"
+                                       Grid.Column="0"
+                                       Style="{StaticResource HintText}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,12,0"
+                                       TextWrapping="Wrap" />
+                            <Button x:Name="CheckUpdatesButton"
+                                    Grid.Column="1"
+                                    Content="Check now"
+                                    Style="{StaticResource DenseButton}"
+                                    VerticalAlignment="Center"
+                                    Click="CheckUpdates_Click" />
                         </Grid>
                     </StackPanel>
                 </Border>

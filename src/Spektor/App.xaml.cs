@@ -20,6 +20,19 @@ public partial class App : Application
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += (_, _) => JobObjectManager.Shared.Dispose();
 
+        // The hidden update script replaces the app right after the old window closes.
+        if (AppUpdater.IsUpdateInProgress())
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            MessageBox.Show(
+                "Spektor is finishing an installation of an update. Open Spektor again in a few seconds.",
+                "Spektor",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            Shutdown(0);
+            return;
+        }
+
         var args = e.Args ?? Array.Empty<string>();
         var guard = SingleInstanceGuard.TryAcquire();
         if (guard is null)

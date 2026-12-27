@@ -1,6 +1,6 @@
 # Spektor Manual
 
-Full manual for Spektor 1.0.0. See the [README](../README.md) for download, quick start and the feature list.
+Full manual for Spektor 1.1.0. See the [README](../README.md) for download, quick start and the feature list.
 
 ## Using Spektor
 
@@ -688,7 +688,7 @@ Settings are stored in `%LOCALAPPDATA%\Spektor\settings.json` (`forwardBufferMb`
 `preferredMaxResolution`, `skipSeconds`, `captureFolder`, `defaultUserAgent`, `cookiesPath`,
 `openSubtitlesApiKey`, `openSubtitlesUsername`, `openSubtitlesPassword`, `openSubtitlesToken`,
 `openSubtitlesTokenExpiresUtc`, `mpvPath`, `ytDlpPath`, `ffmpegPath`, `ffprobePath`, `libraryView`,
-`queueSidebarSide`, `queueSidebarWidth`, `explorerContextMenuEnabled`, `pipeFallbackEnabled`,
+`queueSidebarSide`, `queueSidebarWidth`, `explorerContextMenuEnabled`, `pipeFallbackEnabled`, `autoUpdateEnabled`,
 `alwaysOnTop`, `globalMediaKeys`, `wheelOnVideo`, `wheelOnTimeline`, `rememberPlaybackState`,
 `audioEqPreset`, `audioNormalize`, `repeatMode`, `shuffleQueue`, `showSeekPreview`, `showStoryboard`,
 `screenshotToastSeconds`, `autoLoadBuiltInSubtitles`, `subtitleLanguage`, `speechFallbackEnabled`, `whisperServerPath`,
@@ -696,7 +696,7 @@ Settings are stored in `%LOCALAPPDATA%\Spektor\settings.json` (`forwardBufferMb`
 `editorTimelineHeight`). Delete the file to reset to defaults.
 
 - **Settings sidebar**: categories are listed in the same order as the sections on the right and use the
-  same names. Small dim headings (PLAYBACK, INTERFACE, EDITOR, MEDIA AND TOOLS, SUBTITLES) name the groups;
+  same names. Small dim headings (PLAYBACK, INTERFACE, EDITOR, MEDIA AND TOOLS, SUBTITLES, APP) name the groups;
   the clickable categories are bright, bold rows. Click a category to scroll its section to the center of
   the content viewport (or as close to the center as the top or bottom of the page allows) and keep that
   category active until you scroll by hand. The active category has an accent bar and wash in the sidebar,
@@ -711,6 +711,7 @@ Settings are stored in `%LOCALAPPDATA%\Spektor\settings.json` (`forwardBufferMb`
   - **Editor**: Editor and appearance (global accent color, new clip window and undo history).
   - **Media and tools**: Media tool paths; Explorer context menu; Library.
   - **Subtitles**: Built-in subtitles; Speech captions; OpenSubtitles.
+  - **App**: Updates (automatic updates toggle, installed version, Check now).
 - **Global accent color** is a color picker (purple `#A77BFF` by default); it recolors selected layers,
   clip bars, focus borders and active toggles across the app. **New clip window** sets how many seconds New
   clip extends on each side of the playhead (1–120, default 5). **Undo history** sets how many recent
@@ -726,6 +727,8 @@ Settings are stored in `%LOCALAPPDATA%\Spektor\settings.json` (`forwardBufferMb`
 - **Window and keys**: **Keep the player always on top of other windows** (the top-bar pin changes the same
   setting) and **Use global media keys (play/pause, stop, next, previous)**, which works while Spektor is in
   the background. Registration is best effort; other apps can hold these keys.
+- **Updates**: **Keep Spektor up to date automatically** (on by default), the installed version, and
+  **Check now** for a manual GitHub check. See [Updates](#updates).
 
 - Forward buffer limit: 50–500 MB, default 150 MB. Backward buffer limit: 0–250 MB, default 50 MB. Saving
   applies both live to the running mpv process over IPC (`demuxer-max-bytes`, `demuxer-max-back-bytes`).
@@ -755,6 +758,29 @@ too. Library: the Grid / List choice in the Library window is saved as `libraryV
 
 Other saved files: `%LOCALAPPDATA%\Spektor\state.json` (resume, recent items, per-video memory) and
 `%LOCALAPPDATA%\Spektor\export-presets.json` (export presets).
+
+### Updates
+
+With **Keep Spektor up to date automatically** on (default), Spektor asks GitHub for the releases of
+`DanielC-Croc/Spektor` a few seconds after startup. If a newer version exists, it downloads its
+`Spektor-<version>_setup.exe` into `%LOCALAPPDATA%\Spektor\updates` in the background and shows a toast.
+
+The update installs when you close Spektor. A hidden PowerShell script waits for the app to exit, runs
+`Uninstall.exe /S` (silent uninstall keeps `%LOCALAPPDATA%\Spektor`), runs the new setup silently into the
+same folder, and copies back extra tools you put in the install `bin` folder (for example `ffmpeg.exe`).
+Settings, recent items, resume positions, projects, models and thumbnails stay as they are. Steps are
+written to `%LOCALAPPDATA%\Spektor\updates\apply-update.log`. The next start shows a **What's new**
+window with the release notes of every version you skipped.
+
+- The update check needs the setup install (`%LOCALAPPDATA%\Programs\Spektor` by default). Portable and
+  zip copies never update themselves.
+- Drafts, prereleases, tags that are not newer than the running version, and releases without a
+  `_setup.exe` file are ignored.
+- If you start Spektor while the update is still installing, it shows a short message and closes. Open
+  it again in a few seconds.
+- **Check now** in Settings asks GitHub right away and shows the result without changing anything.
+- Turning the setting off stops the startup check. A downloaded update that was not installed yet is
+  not applied.
 
 ## How playback and memory work
 
@@ -863,6 +889,8 @@ Other saved files: `%LOCALAPPDATA%\Spektor\state.json` (resume, recent items, pe
   actually uses (for example `d3d11va` on AMD Radeon GPUs, or `software` when no hardware path applies).
 - Spektor runs one window per Windows user session. A second launch hands its arguments to the open
   window and exits; it does not open a second window.
+- Automatic updates apply to the setup install only; portable and zip copies are replaced by hand. The
+  check contacts GitHub, so with no internet connection Spektor stays on the current version.
 - Export and Library thumbnails need `ffmpeg.exe` and `ffprobe.exe`, which are not bundled (install
   steps are in `README.md`). Export uses
   software encoders only, so exports are slower than hardware-accelerated tools. VP9/WebM and AV1 encodes are
