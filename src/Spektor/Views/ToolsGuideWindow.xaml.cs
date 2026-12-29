@@ -133,7 +133,7 @@ public partial class ToolsGuideWindow : Window
         {
             FfmpegActionText.Text = "The ffmpeg install was cancelled. The partial download was removed.";
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException or InvalidOperationException or NotSupportedException)
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or HttpRequestException or InvalidOperationException or NotSupportedException)
         {
             FfmpegActionText.Text = "ffmpeg install failed: " + ex.Message;
         }
@@ -187,9 +187,7 @@ public partial class ToolsGuideWindow : Window
         try
         {
             Directory.CreateDirectory(BinaryLocator.BinDirectory);
-            var startInfo = new ProcessStartInfo("explorer.exe") { UseShellExecute = true };
-            startInfo.ArgumentList.Add(BinaryLocator.BinDirectory);
-            Process.Start(startInfo);
+            Process.Start(new ProcessStartInfo(BinaryLocator.BinDirectory) { UseShellExecute = true });
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
         {

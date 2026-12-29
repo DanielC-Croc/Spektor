@@ -375,6 +375,18 @@ public partial class MainWindow : Window
         {
             await ApplySettingsAsync(dialog.Result);
         }
+        else
+        {
+            // The Install tools guide can add ffmpeg/ffprobe to bin even when Settings is closed without saving.
+            var previous = _binaries;
+            RefreshBinaries();
+            if (!string.Equals(previous.FfmpegPath, _binaries.FfmpegPath, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(previous.FfprobePath, _binaries.FfprobePath, StringComparison.OrdinalIgnoreCase))
+            {
+                ApplyToolSettings();
+                ShowToast("New ffmpeg files found in the bin folder. They are ready to use.");
+            }
+        }
 
         FocusKeyboardSurface();
     }

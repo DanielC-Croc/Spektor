@@ -1047,13 +1047,19 @@ public static class AppUpdater
         File.Move(partPath, finalPath, overwrite: true);
     }
 
+    private static string MpvTarExePath =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "tar.exe");
+
+    /// <summary>True when Windows tar.exe (bsdtar, Windows 10 1803 and later) is present for the mpv .7z archive.</summary>
+    public static bool CanExtractMpvArchive() => File.Exists(MpvTarExePath);
+
     /// <summary>Extracts mpv.exe from the shinchiro .7z archive with Windows tar.exe (bsdtar).</summary>
     public static bool ExtractMpvFromArchive(string archivePath, string toolsDir)
     {
         var extractDir = Path.Combine(toolsDir, "mpv-extract");
         try
         {
-            var tarExe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "tar.exe");
+            var tarExe = MpvTarExePath;
             if (!File.Exists(tarExe) || !File.Exists(archivePath))
             {
                 return false;
@@ -1130,8 +1136,10 @@ public static class AppUpdater
 
     /// <summary>
     /// Checks GitHub for newer yt-dlp.exe and mpv.exe builds and downloads them into
-    /// <c>updates\tools</c>. The apply script swaps them into the install bin folder on exit. Files
-    /// already downloaded by an earlier run are reused. A missing or unreadable local tool is skipped.
+    /// <c>updates\tools</c>. The apply script swaps them into the install bin folder on exit. A file
+    /// left by an earlier run is reused only when it reports a matching version. A missing or
+    /// unreadable local tool is skipped. yt-dlp and mpv are checked independently: a failure in one
+    /// never blocks the other, playback, the app or a Spektor update.
     /// </summary>
     public static async Task<List<ReadyToolUpdate>> PrepareToolUpdatesAsync(
         string installDir, string updatesDir, CancellationToken cancellationToken = default)
@@ -1139,69 +1147,29 @@ public static class AppUpdater
         var ready = new List<ReadyToolUpdate>();
         var binDir = Path.Combine(installDir, "bin");
         var toolsDir = ToolsDirectory(updatesDir);
+
         try
         {
-            var ytDlpPath = Path.Combine(binDir, BinaryLocator.YtDlpFileName);
-            if (File.Exists(ytDlpPath))
-            {
-                var localVersion = ParseYtDlpVersion(await ReadToolVersionOutputAsync(ytDlpPath, cancellationToken).ConfigureAwait(false));
-                var json = await GetJsonAsync(YtDlpLatestReleaseUrl, cancellationToken).ConfigureAwait(false);
-                var release = json is null ? null : ParseYtDlpRelease(json);
-                if (localVersion is not null && release is not null && CompareYtDlpVersions(release.Version, localVersion) > 0)
-                {
-                    var destination = Path.Combine(toolsDir, BinaryLocator.YtDlpFileName);
-                    if (!IsUsableFile(destination, MinimumYtDlpBytes))
-                    {
-                        Directory.CreateDirectory(toolsDir);
-                        await DownloadToolFileAsync(release.DownloadUrl, destination, MinimumYtDlpBytes, cancellationToken).ConfigureAwait(false);
-                    }
-
-                    ready.Add(new ReadyToolUpdate(BinaryLocator.YtDlpFileName, release.Version));
-                }
-            }
-
-            var mpvPath = Path.Combine(binDir, BinaryLocator.MpvFileName);
-            if (File.Exists(mpvPath))
-            {
-                var localBuild = ParseMpvBuildDate(await ReadToolVersionOutputAsync(mpvPath, cancellationToken).ConfigureAwait(false));
-                var json = await GetJsonAsync(MpvLatestReleaseUrl, cancellationToken).ConfigureAwait(false);
-                var release = json is null ? null : ParseMpvRelease(json);
-                var releaseDate = release is null ? null : ParseMpvReleaseTag(release.Version);
-                if (localBuild is not null && release is not null && releaseDate is not null && IsNewerMpvBuild(releaseDate.Value, localBuild.Value))
-                {
-                    var destination = Path.Combine(toolsDir, BinaryLocator.MpvFileName);
-                    if (!IsUsableFile(destination, MinimumMpvExeBytes))
-                    {
-                        var archive = Path.Combine(toolsDir, "mpv-download.7z");
-                        try
-                        {
-                            if (!IsUsableFile(archive, MinimumMpvArchiveBytes))
-                            {
-                                await DownloadToolFileAsync(release.DownloadUrl, archive, MinimumMpvArchiveBytes, cancellationToken).ConfigureAwait(false);
-                            }
-
-                            ExtractMpvFromArchive(archive, toolsDir);
-                        }
-                        finally
-                        {
-                            TryDelete(archive);
-                        }
-                    }
-
-                    if (IsUsableFile(destination, MinimumMpvExeBytes))
-                    {
-                        ready.Add(new ReadyToolUpdate(BinaryLocator.MpvFileName, release.Version));
-                    }
-                }
-            }
+            await PrepareYtDlpUpdateAsync(binDir, toolsDir, ready, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             throw;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        catch (Exception ex) when (IsToolUpdateError(ex))
         {
-            // A failed tool check or download must never block playback, the app or a Spektor update.
+        }
+
+        try
+        {
+            await PrepareMpvUpdateAsync(binDir, toolsDir, ready, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (IsToolUpdateError(ex))
+        {
         }
 
         if (ready.Count == 0)
@@ -1211,6 +1179,143 @@ public static class AppUpdater
         }
 
         return ready;
+    }
+
+    private static bool IsToolUpdateError(Exception ex) =>
+        ex is IOException or UnauthorizedAccessException or HttpRequestException or JsonException
+            or System.ComponentModel.Win32Exception or InvalidOperationException;
+
+    private static async Task PrepareYtDlpUpdateAsync(
+        string binDir, string toolsDir, List<ReadyToolUpdate> ready, CancellationToken cancellationToken)
+    {
+        // A queued file for a tool that needs no update is stale (bin is already as new or newer).
+        // Remove it so the apply script can never copy it over a newer bin copy.
+        var destination = Path.Combine(toolsDir, BinaryLocator.YtDlpFileName);
+        var ytDlpPath = Path.Combine(binDir, BinaryLocator.YtDlpFileName);
+        if (!File.Exists(ytDlpPath))
+        {
+            TryDelete(destination);
+            return;
+        }
+
+        var localVersion = ParseYtDlpVersion(await ReadToolVersionOutputAsync(ytDlpPath, cancellationToken).ConfigureAwait(false));
+        if (localVersion is null)
+        {
+            TryDelete(destination);
+            return;
+        }
+
+        var json = await GetJsonAsync(YtDlpLatestReleaseUrl, cancellationToken).ConfigureAwait(false);
+        var release = json is null ? null : ParseYtDlpRelease(json);
+        if (release is null || CompareYtDlpVersions(release.Version, localVersion) <= 0)
+        {
+            TryDelete(destination);
+            return;
+        }
+
+        if (!await IsValidYtDlpFileAsync(destination, release.Version, cancellationToken).ConfigureAwait(false))
+        {
+            // Missing, stale or damaged queued file: download it again.
+            TryDelete(destination);
+            Directory.CreateDirectory(toolsDir);
+            await DownloadToolFileAsync(release.DownloadUrl, destination, MinimumYtDlpBytes, cancellationToken).ConfigureAwait(false);
+            if (!await IsValidYtDlpFileAsync(destination, release.Version, cancellationToken).ConfigureAwait(false))
+            {
+                TryDelete(destination);
+                throw new IOException("The downloaded yt-dlp.exe did not report the expected version.");
+            }
+        }
+
+        ready.Add(new ReadyToolUpdate(BinaryLocator.YtDlpFileName, release.Version));
+    }
+
+    private static async Task<bool> IsValidYtDlpFileAsync(string path, string expectedVersion, CancellationToken cancellationToken)
+    {
+        if (!IsUsableFile(path, MinimumYtDlpBytes))
+        {
+            return false;
+        }
+
+        var version = ParseYtDlpVersion(await ReadToolVersionOutputAsync(path, cancellationToken).ConfigureAwait(false));
+        return version is not null && CompareYtDlpVersions(version, expectedVersion) >= 0;
+    }
+
+    private static async Task PrepareMpvUpdateAsync(
+        string binDir, string toolsDir, List<ReadyToolUpdate> ready, CancellationToken cancellationToken)
+    {
+        // A queued file for a tool that needs no update is stale (bin is already as new or newer).
+        // Remove it so the apply script can never copy it over a newer bin copy.
+        var destination = Path.Combine(toolsDir, BinaryLocator.MpvFileName);
+        var mpvPath = Path.Combine(binDir, BinaryLocator.MpvFileName);
+        if (!File.Exists(mpvPath))
+        {
+            TryDelete(destination);
+            return;
+        }
+
+        var localBuild = ParseMpvBuildDate(await ReadToolVersionOutputAsync(mpvPath, cancellationToken).ConfigureAwait(false));
+        if (localBuild is null)
+        {
+            TryDelete(destination);
+            return;
+        }
+
+        var json = await GetJsonAsync(MpvLatestReleaseUrl, cancellationToken).ConfigureAwait(false);
+        var release = json is null ? null : ParseMpvRelease(json);
+        var releaseDate = release is null ? null : ParseMpvReleaseTag(release.Version);
+        if (release is null || releaseDate is null || !IsNewerMpvBuild(releaseDate.Value, localBuild.Value))
+        {
+            TryDelete(destination);
+            return;
+        }
+
+        // The shinchiro archive is .7z; without Windows tar.exe it cannot be unpacked. Do not download
+        // it again on every start: the next Spektor release still ships the newest mpv.exe.
+        if (!CanExtractMpvArchive())
+        {
+            TryDelete(destination);
+            return;
+        }
+
+        if (!await IsValidMpvFileAsync(destination, releaseDate.Value, cancellationToken).ConfigureAwait(false))
+        {
+            TryDelete(destination);
+            Directory.CreateDirectory(toolsDir);
+            var archive = Path.Combine(toolsDir, "mpv-download.7z");
+            var extracted = false;
+            try
+            {
+                if (!IsUsableFile(archive, MinimumMpvArchiveBytes))
+                {
+                    await DownloadToolFileAsync(release.DownloadUrl, archive, MinimumMpvArchiveBytes, cancellationToken).ConfigureAwait(false);
+                }
+
+                extracted = ExtractMpvFromArchive(archive, toolsDir);
+            }
+            finally
+            {
+                TryDelete(archive);
+            }
+
+            if (!extracted || !await IsValidMpvFileAsync(destination, releaseDate.Value, cancellationToken).ConfigureAwait(false))
+            {
+                TryDelete(destination);
+                throw new IOException("The downloaded mpv.exe could not be extracted or did not report the expected build.");
+            }
+        }
+
+        ready.Add(new ReadyToolUpdate(BinaryLocator.MpvFileName, release.Version));
+    }
+
+    private static async Task<bool> IsValidMpvFileAsync(string path, DateTime releaseDate, CancellationToken cancellationToken)
+    {
+        if (!IsUsableFile(path, MinimumMpvExeBytes))
+        {
+            return false;
+        }
+
+        var buildDate = ParseMpvBuildDate(await ReadToolVersionOutputAsync(path, cancellationToken).ConfigureAwait(false));
+        return buildDate is not null && buildDate.Value.Date >= releaseDate.Date.AddDays(-1);
     }
 
     // =====================================================================
