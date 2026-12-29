@@ -10,6 +10,7 @@ public partial class MainWindow
 {
     private CancellationTokenSource? _updateCts;
     private AvailableUpdate? _readyUpdate;
+    private List<ReadyToolUpdate> _readyTools = new();
     private bool _autoUpdateCheckStarted;
 
     // =====================================================================
@@ -39,6 +40,7 @@ public partial class MainWindow
     {
         _autoUpdateCheckStarted = false;
         _readyUpdate = null;
+        _readyTools = new();
         try
         {
             _updateCts?.Cancel();
@@ -81,6 +83,7 @@ public partial class MainWindow
             if (!result.HasUpdate || result.NewerVersion is null)
             {
                 PlaybackDiagnostics.Log("update", $"up to date ({AppUpdater.CurrentVersionText})");
+                await PrepareToolUpdatesAsync(token).ConfigureAwait(true);
                 return;
             }
 
@@ -107,14 +110,68 @@ public partial class MainWindow
     }
 
     /// <summary>
+    /// No Spektor update is pending: asks GitHub for newer yt-dlp.exe and mpv.exe builds and downloads
+    /// them into %LOCALAPPDATA%\Spektor\updates\tools. The apply script swaps them into bin on exit.
+    /// A Spektor update already ships the newest tools, so this step is skipped while one is ready.
+    /// </summary>
+    private async Task PrepareToolUpdatesAsync(CancellationToken token)
+    {
+        if (!AppUpdater.IsInstalledCopy(out var installDirectory) || installDirectory.Length == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var tools = await AppUpdater.PrepareToolUpdatesAsync(installDirectory, AppUpdater.UpdatesDirectory, token).ConfigureAwait(true);
+            if (token.IsCancellationRequested || !_settings.AutoUpdateEnabled)
+            {
+                return;
+            }
+
+            _readyTools = tools;
+            if (tools.Count == 0)
+            {
+                PlaybackDiagnostics.Log("update", "mpv.exe and yt-dlp.exe are up to date");
+                return;
+            }
+
+            var summary = string.Join(" and ", tools.Select(tool =>
+                tool.FileName == BinaryLocator.MpvFileName && AppUpdater.ParseMpvReleaseTag(tool.Version) is { } date
+                    ? $"mpv.exe build {date:yyyy-MM-dd}"
+                    : $"{tool.FileName} {tool.Version}"));
+            foreach (var tool in tools)
+            {
+                PlaybackDiagnostics.Log("update", $"tool update ready: {tool.FileName} {tool.Version}");
+            }
+
+            ShowToast($"New tools downloaded: {summary}. They install in bin when you close Spektor.", 8);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException or JsonException)
+        {
+            PlaybackDiagnostics.Log("update", "tool check or download failed: " + ex.Message);
+        }
+    }
+
+    /// <summary>
     /// Called at the end of shutdown, after settings, resume state and projects are flushed. Saves the
     /// release notes for the What's new window and starts the hidden script that installs the new
     /// setup over the current version, checks the new version and then removes old leftover files.
+    /// When only bundled tool updates are ready, the same script swaps yt-dlp.exe and mpv.exe in bin.
     /// </summary>
-    private void LaunchReadyUpdateOnExit()
+    private void LaunchReadyUpdatesOnExit()
     {
         var ready = _readyUpdate;
-        if (ready is null || !_settings.AutoUpdateEnabled)
+        var tools = _readyTools;
+        if (!_settings.AutoUpdateEnabled)
+        {
+            return;
+        }
+
+        if (ready is null && tools.Count == 0)
         {
             return;
         }
@@ -124,20 +181,34 @@ public partial class MainWindow
             return;
         }
 
-        if (!File.Exists(ready.SetupPath))
+        if (ready is not null)
         {
+            if (!File.Exists(ready.SetupPath))
+            {
+                return;
+            }
+
+            var versionText = AppUpdater.FormatVersion(ready.Version);
+            AppUpdater.WritePendingChangelog(AppUpdater.UpdatesDirectory, versionText, ready.Notes);
+            if (AppUpdater.LaunchApplyScript(installDirectory, ready.SetupPath, ready.Version))
+            {
+                PlaybackDiagnostics.Log("update", $"installer script started for {versionText}");
+            }
+            else
+            {
+                PlaybackDiagnostics.Log("update", "installer script could not start");
+            }
+
             return;
         }
 
-        var versionText = AppUpdater.FormatVersion(ready.Version);
-        AppUpdater.WritePendingChangelog(AppUpdater.UpdatesDirectory, versionText, ready.Notes);
-        if (AppUpdater.LaunchApplyScript(installDirectory, ready.SetupPath, ready.Version))
+        if (AppUpdater.LaunchApplyScript(installDirectory, null, null))
         {
-            PlaybackDiagnostics.Log("update", $"installer script started for {versionText}");
+            PlaybackDiagnostics.Log("update", "tool update script started for " + string.Join(", ", tools.Select(tool => tool.FileName)));
         }
         else
         {
-            PlaybackDiagnostics.Log("update", "installer script could not start");
+            PlaybackDiagnostics.Log("update", "tool update script could not start");
         }
     }
 

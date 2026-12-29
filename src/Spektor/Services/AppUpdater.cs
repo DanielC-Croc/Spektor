@@ -8,12 +8,19 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
 namespace Spektor.Services;
 
 /// <summary>An update that is downloaded and ready to install when Spektor closes.</summary>
 public sealed record AvailableUpdate(Version Version, string SetupPath, string Notes);
+
+/// <summary>A bundled tool (mpv.exe or yt-dlp.exe) update ready to swap into bin when Spektor closes.</summary>
+public sealed record ReadyToolUpdate(string FileName, string Version);
+
+/// <summary>A newer tool release on GitHub: version tag, download address and asset file name.</summary>
+public sealed record ToolRelease(string Version, string DownloadUrl, string FileName);
 
 /// <summary>Result of asking GitHub for releases newer than the running version.</summary>
 public sealed record UpdateCheckResult(
@@ -40,6 +47,9 @@ public static class AppUpdater
 {
     public const string ReleasesApiUrl = "https://api.github.com/repos/DanielC-Croc/Spektor/releases?per_page=30";
     public const string ReleasesPageUrl = "https://github.com/DanielC-Croc/Spektor/releases";
+    public const string YtDlpLatestReleaseUrl = "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest";
+    public const string MpvLatestReleaseUrl = "https://api.github.com/repos/shinchiro/mpv-winbuild-cmake/releases/latest";
+    public const string ToolsFolderName = "tools";
     public const string InstallRegistryKey = @"HKEY_CURRENT_USER\Software\Spektor";
     public const string InstallRegistryValue = "InstallDir";
     public const string PendingChangelogFileName = "pending-changelog.json";
@@ -48,6 +58,9 @@ public static class AppUpdater
     public const string UpdateLockFileName = "installing.lock";
     private const string UserAgentText = "Spektor-Updater";
     private const long MinimumInstallerBytes = 1_000_000;
+    private const long MinimumYtDlpBytes = 5_000_000;
+    private const long MinimumMpvArchiveBytes = 10_000_000;
+    private const long MinimumMpvExeBytes = 20_000_000;
 
     private static readonly JsonSerializerOptions ChangelogJsonOptions = new()
     {
@@ -366,11 +379,192 @@ public static class AppUpdater
     }
 
     // =====================================================================
+    // Bundled tool updates: yt-dlp.exe and mpv.exe (pure helpers)
+    // =====================================================================
+
+    /// <summary>Reads the version printed by `yt-dlp.exe --version` (for example 2026.12.12).</summary>
+    public static string? ParseYtDlpVersion(string? output)
+    {
+        var first = (output ?? "").Replace("\r", "\n")
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .FirstOrDefault();
+        if (first is null)
+        {
+            return null;
+        }
+
+        var parts = first.Split('.');
+        if (parts.Length is < 2 or > 4)
+        {
+            return null;
+        }
+
+        foreach (var part in parts)
+        {
+            if (part.Length == 0 || !int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out _))
+            {
+                return null;
+            }
+        }
+
+        return first;
+    }
+
+    /// <summary>Compares two yt-dlp versions part by part (2026.12.12 vs 2026.11.18). Missing parts are 0.</summary>
+    public static int CompareYtDlpVersions(string? a, string? b)
+    {
+        var left = (a ?? "").Split('.');
+        var right = (b ?? "").Split('.');
+        var count = Math.Max(left.Length, right.Length);
+        for (var i = 0; i < count; i++)
+        {
+            var x = i < left.Length && int.TryParse(left[i], NumberStyles.None, CultureInfo.InvariantCulture, out var xv) ? xv : 0;
+            var y = i < right.Length && int.TryParse(right[i], NumberStyles.None, CultureInfo.InvariantCulture, out var yv) ? yv : 0;
+            if (x != y)
+            {
+                return x.CompareTo(y);
+            }
+        }
+
+        return 0;
+    }
+
+    /// <summary>Reads the "built on Dec 10 2026" line from `mpv.exe --version` output.</summary>
+    public static DateTime? ParseMpvBuildDate(string? output)
+    {
+        if (string.IsNullOrWhiteSpace(output))
+        {
+            return null;
+        }
+
+        var match = Regex.Match(output, @"built on\s+([A-Za-z]{3,9})\s+(\d{1,2})\s+(\d{4})");
+        if (!match.Success)
+        {
+            return null;
+        }
+
+        var text = $"{match.Groups[1].Value} {match.Groups[2].Value} {match.Groups[3].Value}";
+        return DateTime.TryParseExact(text, new[] { "MMM d yyyy", "MMMM d yyyy" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? date.Date
+            : null;
+    }
+
+    /// <summary>Reads a shinchiro mpv build tag such as 20261210 as a date.</summary>
+    public static DateTime? ParseMpvReleaseTag(string? tag)
+    {
+        var text = (tag ?? "").Trim();
+        if (text.Length != 8 || !text.All(char.IsDigit))
+        {
+            return null;
+        }
+
+        return DateTime.TryParseExact(text, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? date.Date
+            : null;
+    }
+
+    /// <summary>
+    /// True when the release build is newer than the installed one. A one-day margin absorbs time
+    /// zones: the mpv build date can be one day before the release tag, and must not re-download forever.
+    /// </summary>
+    public static bool IsNewerMpvBuild(DateTime releaseDate, DateTime localBuildDate) =>
+        releaseDate.Date > localBuildDate.Date.AddDays(1);
+
+    /// <summary>Reads the yt-dlp latest-release JSON and picks the yt-dlp.exe asset.</summary>
+    public static ToolRelease? ParseYtDlpRelease(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object || GetBool(root, "draft") || GetBool(root, "prerelease"))
+            {
+                return null;
+            }
+
+            var tag = (GetString(root, "tag_name") ?? "").Trim();
+            if (ParseYtDlpVersion(tag) is null)
+            {
+                return null;
+            }
+
+            if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var asset in assets.EnumerateArray())
+                {
+                    if (asset.ValueKind != JsonValueKind.Object)
+                    {
+                        continue;
+                    }
+
+                    var name = GetString(asset, "name") ?? "";
+                    var url = GetString(asset, "browser_download_url") ?? "";
+                    if (url.Length > 0 && string.Equals(name, BinaryLocator.YtDlpFileName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return new ToolRelease(tag, url, BinaryLocator.YtDlpFileName);
+                    }
+                }
+            }
+        }
+        catch (JsonException)
+        {
+        }
+
+        return null;
+    }
+
+    /// <summary>Reads the shinchiro mpv latest-release JSON and picks the plain x64 mpv build archive.</summary>
+    public static ToolRelease? ParseMpvRelease(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object || GetBool(root, "draft") || GetBool(root, "prerelease"))
+            {
+                return null;
+            }
+
+            var tag = (GetString(root, "tag_name") ?? "").Trim();
+            if (ParseMpvReleaseTag(tag) is null)
+            {
+                return null;
+            }
+
+            if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var asset in assets.EnumerateArray())
+                {
+                    if (asset.ValueKind != JsonValueKind.Object)
+                    {
+                        continue;
+                    }
+
+                    var name = GetString(asset, "name") ?? "";
+                    var url = GetString(asset, "browser_download_url") ?? "";
+                    if (url.Length > 0 && Regex.IsMatch(name, @"^mpv-x86_64-\d{8}-git-[0-9a-f]+\.7z$", RegexOptions.IgnoreCase))
+                    {
+                        return new ToolRelease(tag, url, name);
+                    }
+                }
+            }
+        }
+        catch (JsonException)
+        {
+        }
+
+        return null;
+    }
+
+    // =====================================================================
     // Paths and state
     // =====================================================================
 
     public static string UpdatesDirectory => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Spektor", "updates");
+
+    /// <summary>Downloaded tool files waiting for the apply script: <updates>\tools.</summary>
+    public static string ToolsDirectory(string updatesDir) => Path.Combine(updatesDir, ToolsFolderName);
 
     public static string BundledChangelogPath => Path.Combine(AppContext.BaseDirectory, "CHANGELOG.md");
 
@@ -687,13 +881,348 @@ public static class AppUpdater
     }
 
     // =====================================================================
-    // Apply script (uninstall silently, install the new setup, restore extra bin tools)
+    // Bundled tool updates: check, download, extract
+    // =====================================================================
+
+    /// <summary>Reads the output of `mpv.exe --version` or `yt-dlp.exe --version` (10 second limit).</summary>
+    public static async Task<string?> ReadToolVersionOutputAsync(string exePath, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (!File.Exists(exePath))
+            {
+                return null;
+            }
+
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = exePath,
+                Arguments = "--version",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                WorkingDirectory = Path.GetDirectoryName(exePath) ?? ""
+            };
+            using var process = Process.Start(startInfo);
+            if (process is null)
+            {
+                return null;
+            }
+
+            var stdoutTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
+            var stderrTask = process.StandardError.ReadToEndAsync(cancellationToken);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(10));
+            try
+            {
+                await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                try
+                {
+                    if (!process.HasExited)
+                    {
+                        process.Kill(entireProcessTree: true);
+                    }
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+                {
+                }
+
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+
+                return null;
+            }
+
+            var text = await stdoutTask.ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                text = await stderrTask.ConfigureAwait(false);
+            }
+
+            return text;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    private static async Task<string?> GetJsonAsync(string url, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var http = CreateHttpClient(TimeSpan.FromSeconds(25));
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.Accept.ParseAdd("application/vnd.github+json");
+            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            return await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is TaskCanceledException or HttpRequestException)
+        {
+            return null;
+        }
+    }
+
+    private static bool IsUsableFile(string path, long minimumBytes)
+    {
+        try
+        {
+            return File.Exists(path) && new FileInfo(path).Length >= minimumBytes;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Downloads one file through a .part file and checks its size.</summary>
+    public static async Task DownloadToolFileAsync(string url, string finalPath, long minimumBytes, CancellationToken cancellationToken = default)
+    {
+        var directory = Path.GetDirectoryName(finalPath);
+        if (!string.IsNullOrEmpty(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        var partPath = finalPath + ".part";
+        TryDelete(partPath);
+        using var http = CreateHttpClient(TimeSpan.FromMinutes(15));
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new IOException($"Download failed: the server answered HTTP {(int)response.StatusCode}.");
+        }
+
+        var total = response.Content.Headers.ContentLength;
+        try
+        {
+            await using var source = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+            await using var target = new FileStream(partPath, FileMode.Create, FileAccess.Write, FileShare.None, 131072, useAsync: true);
+            var buffer = new byte[131072];
+            long received = 0;
+            int read;
+            while ((read = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+            {
+                await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+                received += read;
+            }
+
+            await target.FlushAsync(cancellationToken).ConfigureAwait(false);
+            if (received < minimumBytes)
+            {
+                throw new IOException("The downloaded tool file is too small to be valid.");
+            }
+
+            if (total is > 0 && received != total.Value)
+            {
+                throw new IOException("The tool download was incomplete.");
+            }
+        }
+        catch
+        {
+            TryDelete(partPath);
+            throw;
+        }
+
+        File.Move(partPath, finalPath, overwrite: true);
+    }
+
+    /// <summary>Extracts mpv.exe from the shinchiro .7z archive with Windows tar.exe (bsdtar).</summary>
+    public static bool ExtractMpvFromArchive(string archivePath, string toolsDir)
+    {
+        var extractDir = Path.Combine(toolsDir, "mpv-extract");
+        try
+        {
+            var tarExe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "tar.exe");
+            if (!File.Exists(tarExe) || !File.Exists(archivePath))
+            {
+                return false;
+            }
+
+            TryDeleteDirectory(extractDir);
+            Directory.CreateDirectory(extractDir);
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = tarExe,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            startInfo.ArgumentList.Add("-xf");
+            startInfo.ArgumentList.Add(archivePath);
+            startInfo.ArgumentList.Add("-C");
+            startInfo.ArgumentList.Add(extractDir);
+            startInfo.ArgumentList.Add("mpv.exe");
+            using var process = Process.Start(startInfo);
+            if (process is null)
+            {
+                TryDeleteDirectory(extractDir);
+                return false;
+            }
+
+            if (!process.WaitForExit(120_000))
+            {
+                try
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+                {
+                }
+
+                TryDeleteDirectory(extractDir);
+                return false;
+            }
+
+            var extracted = Path.Combine(extractDir, "mpv.exe");
+            if (process.ExitCode != 0 || !IsUsableFile(extracted, MinimumMpvExeBytes))
+            {
+                TryDeleteDirectory(extractDir);
+                return false;
+            }
+
+            Directory.CreateDirectory(toolsDir);
+            File.Move(extracted, Path.Combine(toolsDir, BinaryLocator.MpvFileName), overwrite: true);
+            TryDeleteDirectory(extractDir);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            TryDeleteDirectory(extractDir);
+            return false;
+        }
+    }
+
+    private static void TryDeleteDirectory(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path))
+            {
+                Directory.Delete(path, recursive: true);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
+    /// <summary>
+    /// Checks GitHub for newer yt-dlp.exe and mpv.exe builds and downloads them into
+    /// <c>updates\tools</c>. The apply script swaps them into the install bin folder on exit. Files
+    /// already downloaded by an earlier run are reused. A missing or unreadable local tool is skipped.
+    /// </summary>
+    public static async Task<List<ReadyToolUpdate>> PrepareToolUpdatesAsync(
+        string installDir, string updatesDir, CancellationToken cancellationToken = default)
+    {
+        var ready = new List<ReadyToolUpdate>();
+        var binDir = Path.Combine(installDir, "bin");
+        var toolsDir = ToolsDirectory(updatesDir);
+        try
+        {
+            var ytDlpPath = Path.Combine(binDir, BinaryLocator.YtDlpFileName);
+            if (File.Exists(ytDlpPath))
+            {
+                var localVersion = ParseYtDlpVersion(await ReadToolVersionOutputAsync(ytDlpPath, cancellationToken).ConfigureAwait(false));
+                var json = await GetJsonAsync(YtDlpLatestReleaseUrl, cancellationToken).ConfigureAwait(false);
+                var release = json is null ? null : ParseYtDlpRelease(json);
+                if (localVersion is not null && release is not null && CompareYtDlpVersions(release.Version, localVersion) > 0)
+                {
+                    var destination = Path.Combine(toolsDir, BinaryLocator.YtDlpFileName);
+                    if (!IsUsableFile(destination, MinimumYtDlpBytes))
+                    {
+                        Directory.CreateDirectory(toolsDir);
+                        await DownloadToolFileAsync(release.DownloadUrl, destination, MinimumYtDlpBytes, cancellationToken).ConfigureAwait(false);
+                    }
+
+                    ready.Add(new ReadyToolUpdate(BinaryLocator.YtDlpFileName, release.Version));
+                }
+            }
+
+            var mpvPath = Path.Combine(binDir, BinaryLocator.MpvFileName);
+            if (File.Exists(mpvPath))
+            {
+                var localBuild = ParseMpvBuildDate(await ReadToolVersionOutputAsync(mpvPath, cancellationToken).ConfigureAwait(false));
+                var json = await GetJsonAsync(MpvLatestReleaseUrl, cancellationToken).ConfigureAwait(false);
+                var release = json is null ? null : ParseMpvRelease(json);
+                var releaseDate = release is null ? null : ParseMpvReleaseTag(release.Version);
+                if (localBuild is not null && release is not null && releaseDate is not null && IsNewerMpvBuild(releaseDate.Value, localBuild.Value))
+                {
+                    var destination = Path.Combine(toolsDir, BinaryLocator.MpvFileName);
+                    if (!IsUsableFile(destination, MinimumMpvExeBytes))
+                    {
+                        var archive = Path.Combine(toolsDir, "mpv-download.7z");
+                        try
+                        {
+                            if (!IsUsableFile(archive, MinimumMpvArchiveBytes))
+                            {
+                                await DownloadToolFileAsync(release.DownloadUrl, archive, MinimumMpvArchiveBytes, cancellationToken).ConfigureAwait(false);
+                            }
+
+                            ExtractMpvFromArchive(archive, toolsDir);
+                        }
+                        finally
+                        {
+                            TryDelete(archive);
+                        }
+                    }
+
+                    if (IsUsableFile(destination, MinimumMpvExeBytes))
+                    {
+                        ready.Add(new ReadyToolUpdate(BinaryLocator.MpvFileName, release.Version));
+                    }
+                }
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            // A failed tool check or download must never block playback, the app or a Spektor update.
+        }
+
+        if (ready.Count == 0)
+        {
+            // Nothing is queued: remove an empty folder or a stale download from an earlier run.
+            TryDeleteDirectory(toolsDir);
+        }
+
+        return ready;
+    }
+
+    // =====================================================================
+    // Apply script (install the new setup over the old version, then swap tool files)
     // =====================================================================
 
     /// <summary>
-    /// PowerShell script text that runs after Spektor exits. Pure: used by the checks too. It installs
-    /// the new setup over the current version, checks that Spektor.dll reports the expected version,
-    /// and only then removes files from the previous install-files.txt that are not in the new list.
+    /// PowerShell script text that runs after Spektor exits. Pure: used by the checks too. With a setup
+    /// path it installs the new setup over the current version, checks that Spektor.dll reports the
+    /// expected version, and only then removes files from the previous install-files.txt that are not in
+    /// the new list. Without a setup path (or when the install fails) it swaps the downloaded
+    /// yt-dlp.exe / mpv.exe from updates\tools into the install bin folder.
     /// </summary>
     public static string BuildApplyScript(string updatesDir, string installDir, string setupPath, int processId, string expectedVersion)
     {
@@ -705,17 +1234,12 @@ public static class AppUpdater
         script.AppendLine("$expectedVersion = " + Quote(expectedVersion));
         script.AppendLine("$log = Join-Path $updates " + Quote(ApplyLogFileName));
         script.AppendLine("$lock = Join-Path $updates " + Quote(UpdateLockFileName));
+        script.AppendLine("$toolsDir = Join-Path $updates " + Quote(ToolsFolderName));
         script.AppendLine("$fileList = Join-Path $installDir 'install-files.txt'");
         script.AppendLine("function Write-Log([string]$text) {");
         script.AppendLine("    Add-Content -LiteralPath $log -Value ('[{0}] {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $text)");
         script.AppendLine("}");
         script.AppendLine("Write-Log " + Quote($"update started for process {processId}"));
-        script.AppendLine("$oldFiles = @()");
-        script.AppendLine("$hadOldList = $false");
-        script.AppendLine("if (Test-Path -LiteralPath $fileList) {");
-        script.AppendLine("    $oldFiles = @(Get-Content -LiteralPath $fileList)");
-        script.AppendLine("    $hadOldList = $true");
-        script.AppendLine("}");
         script.AppendLine("$deadline = (Get-Date).AddSeconds(60)");
         script.AppendLine($"while ((Get-Process -Id {processId} -ErrorAction SilentlyContinue) -and ((Get-Date) -lt $deadline)) {{");
         script.AppendLine("    Start-Sleep -Milliseconds 250");
@@ -726,41 +1250,85 @@ public static class AppUpdater
         script.AppendLine("    Start-Sleep -Milliseconds 500");
         script.AppendLine("}");
         script.AppendLine("Set-Content -LiteralPath $lock -Value 'updating'");
-        script.AppendLine("Write-Log 'installing the new version over the current one'");
-        script.AppendLine("Start-Process -FilePath $setup -ArgumentList ('/S /D=' + $installDir) -Wait");
-        script.AppendLine("Write-Log 'install finished'");
-        script.AppendLine("$dll = Join-Path $installDir 'Spektor.dll'");
-        script.AppendLine("$installedVersion = ''");
-        script.AppendLine("if (Test-Path -LiteralPath $dll) {");
-        script.AppendLine("    $installedVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($dll).FileVersion");
-        script.AppendLine("}");
-        script.AppendLine("if ($installedVersion -eq $expectedVersion) {");
-        script.AppendLine("    Write-Log ('update finished: version ' + $installedVersion)");
-        script.AppendLine("    if ($hadOldList -and (Test-Path -LiteralPath $fileList)) {");
-        script.AppendLine("        $newFiles = @{}");
-        script.AppendLine("        Get-Content -LiteralPath $fileList | ForEach-Object {");
-        script.AppendLine("            $entry = \"$_\".Trim()");
-        script.AppendLine("            if ($entry.Length -gt 0) { $newFiles[$entry.ToLowerInvariant()] = $true }");
+        script.AppendLine("$appUpdated = $false");
+        script.AppendLine("if ($setup.Length -gt 0 -and (Test-Path -LiteralPath $setup)) {");
+        script.AppendLine("    $oldFiles = @()");
+        script.AppendLine("    $hadOldList = $false");
+        script.AppendLine("    if (Test-Path -LiteralPath $fileList) {");
+        script.AppendLine("        $oldFiles = @(Get-Content -LiteralPath $fileList)");
+        script.AppendLine("        $hadOldList = $true");
+        script.AppendLine("    }");
+        script.AppendLine("    Write-Log 'installing the new version over the current one'");
+        script.AppendLine("    Start-Process -FilePath $setup -ArgumentList ('/S /D=' + $installDir) -Wait");
+        script.AppendLine("    Write-Log 'install finished'");
+        script.AppendLine("    $dll = Join-Path $installDir 'Spektor.dll'");
+        script.AppendLine("    $installedVersion = ''");
+        script.AppendLine("    if (Test-Path -LiteralPath $dll) {");
+        script.AppendLine("        $installedVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($dll).FileVersion");
+        script.AppendLine("    }");
+        script.AppendLine("    if ($installedVersion -eq $expectedVersion) {");
+        script.AppendLine("        $appUpdated = $true");
+        script.AppendLine("        Write-Log ('update finished: version ' + $installedVersion)");
+        script.AppendLine("        if ($hadOldList -and (Test-Path -LiteralPath $fileList)) {");
+        script.AppendLine("            $newFiles = @{}");
+        script.AppendLine("            Get-Content -LiteralPath $fileList | ForEach-Object {");
+        script.AppendLine("                $entry = \"$_\".Trim()");
+        script.AppendLine("                if ($entry.Length -gt 0) { $newFiles[$entry.ToLowerInvariant()] = $true }");
+        script.AppendLine("            }");
+        script.AppendLine("            $removed = 0");
+        script.AppendLine("            foreach ($entry in $oldFiles) {");
+        script.AppendLine("                $name = \"$entry\".Trim()");
+        script.AppendLine("                if ($name.Length -eq 0) { continue }");
+        script.AppendLine("                if ($name.StartsWith('\\') -or $name.StartsWith('/') -or $name.Contains(':') -or $name.Contains('..')) { continue }");
+        script.AppendLine("                if ($newFiles.ContainsKey($name.ToLowerInvariant())) { continue }");
+        script.AppendLine("                $old = Join-Path $installDir $name");
+        script.AppendLine("                if (Test-Path -LiteralPath $old) {");
+        script.AppendLine("                    Remove-Item -LiteralPath $old -Force -ErrorAction SilentlyContinue");
+        script.AppendLine("                    $removed++");
+        script.AppendLine("                }");
+        script.AppendLine("            }");
+        script.AppendLine("            Write-Log ('removed {0} old file(s) not in the new version' -f $removed)");
+        script.AppendLine("        } else {");
+        script.AppendLine("            Write-Log 'no file list from the previous version; skipped old-file cleanup'");
         script.AppendLine("        }");
-        script.AppendLine("        $removed = 0");
-        script.AppendLine("        foreach ($entry in $oldFiles) {");
-        script.AppendLine("            $name = \"$entry\".Trim()");
-        script.AppendLine("            if ($name.Length -eq 0) { continue }");
-        script.AppendLine("            if ($name.StartsWith('\\') -or $name.StartsWith('/') -or $name.Contains(':') -or $name.Contains('..')) { continue }");
-        script.AppendLine("            if ($newFiles.ContainsKey($name.ToLowerInvariant())) { continue }");
-        script.AppendLine("            $old = Join-Path $installDir $name");
-        script.AppendLine("            if (Test-Path -LiteralPath $old) {");
-        script.AppendLine("                Remove-Item -LiteralPath $old -Force -ErrorAction SilentlyContinue");
-        script.AppendLine("                $removed++");
+        script.AppendLine("        Remove-Item -LiteralPath $setup -Force -ErrorAction SilentlyContinue");
+        script.AppendLine("    } else {");
+        script.AppendLine("        Write-Log ('update failed: Spektor.dll reports version [{0}], expected {1}. The previous version stays in place.' -f $installedVersion, $expectedVersion)");
+        script.AppendLine("    }");
+        script.AppendLine("} else {");
+        script.AppendLine("    Write-Log 'no app installer is ready; skipping the app install'");
+        script.AppendLine("}");
+        script.AppendLine("if (Test-Path -LiteralPath $toolsDir) {");
+        script.AppendLine("    if ($appUpdated) {");
+        script.AppendLine("        Remove-Item -LiteralPath $toolsDir -Recurse -Force -ErrorAction SilentlyContinue");
+        script.AppendLine("        Write-Log 'the new setup already has the newest tools; discarded separate tool updates'");
+        script.AppendLine("    } else {");
+        script.AppendLine("        $binDir = Join-Path $installDir 'bin'");
+        script.AppendLine("        if (-not (Test-Path -LiteralPath $binDir)) {");
+        script.AppendLine("            New-Item -ItemType Directory -Force -Path $binDir | Out-Null");
+        script.AppendLine("        }");
+        script.AppendLine("        foreach ($tool in @('yt-dlp.exe', 'mpv.exe')) {");
+        script.AppendLine("            $src = Join-Path $toolsDir $tool");
+        script.AppendLine("            if (-not (Test-Path -LiteralPath $src)) { continue }");
+        script.AppendLine("            $dst = Join-Path $binDir $tool");
+        script.AppendLine("            $copied = $false");
+        script.AppendLine("            for ($try = 0; $try -lt 20 -and -not $copied; $try++) {");
+        script.AppendLine("                try {");
+        script.AppendLine("                    Copy-Item -LiteralPath $src -Destination $dst -Force -ErrorAction Stop");
+        script.AppendLine("                    $copied = $true");
+        script.AppendLine("                } catch {");
+        script.AppendLine("                    Start-Sleep -Milliseconds 500");
+        script.AppendLine("                }");
+        script.AppendLine("            }");
+        script.AppendLine("            if ($copied) {");
+        script.AppendLine("                Write-Log ('updated tool ' + $tool)");
+        script.AppendLine("                Remove-Item -LiteralPath $src -Force -ErrorAction SilentlyContinue");
+        script.AppendLine("            } else {");
+        script.AppendLine("                Write-Log ('could not update tool ' + $tool + ' (file in use); it stays queued for the next exit')");
         script.AppendLine("            }");
         script.AppendLine("        }");
-        script.AppendLine("        Write-Log ('removed {0} old file(s) not in the new version' -f $removed)");
-        script.AppendLine("    } else {");
-        script.AppendLine("        Write-Log 'no file list from the previous version; skipped old-file cleanup'");
+        script.AppendLine("        Remove-Item -LiteralPath $toolsDir -Force -ErrorAction SilentlyContinue");
         script.AppendLine("    }");
-        script.AppendLine("    Remove-Item -LiteralPath $setup -Force -ErrorAction SilentlyContinue");
-        script.AppendLine("} else {");
-        script.AppendLine("    Write-Log ('update failed: Spektor.dll reports version [{0}], expected {1}. The previous version stays in place.' -f $installedVersion, $expectedVersion)");
         script.AppendLine("}");
         script.AppendLine("Remove-Item -LiteralPath $lock -Force -ErrorAction SilentlyContinue");
         return script.ToString();
@@ -768,16 +1336,19 @@ public static class AppUpdater
 
     private static string Quote(string? value) => "'" + (value ?? "").Replace("'", "''") + "'";
 
-    /// <summary>Writes apply-update.ps1 and starts it hidden. It waits for this process to exit first.</summary>
-    public static bool LaunchApplyScript(string installDir, string setupPath, Version targetVersion)
+    /// <summary>
+    /// Writes apply-update.ps1 and starts it hidden. It waits for this process to exit first. With a
+    /// null <paramref name="setupPath"/> only the downloaded tool files in updates\tools are swapped in.
+    /// </summary>
+    public static bool LaunchApplyScript(string installDir, string? setupPath, Version? targetVersion)
     {
         try
         {
             var updatesDir = UpdatesDirectory;
             Directory.CreateDirectory(updatesDir);
             var scriptPath = Path.Combine(updatesDir, ApplyScriptFileName);
-            var expectedVersion = FormatVersion(NormalizeVersion(targetVersion)) + ".0";
-            var script = BuildApplyScript(updatesDir, installDir, setupPath, Environment.ProcessId, expectedVersion);
+            var expectedVersion = targetVersion is null ? "" : FormatVersion(NormalizeVersion(targetVersion)) + ".0";
+            var script = BuildApplyScript(updatesDir, installDir, setupPath ?? "", Environment.ProcessId, expectedVersion);
             File.WriteAllText(scriptPath, script, new UTF8Encoding(true));
             var startInfo = new ProcessStartInfo
             {

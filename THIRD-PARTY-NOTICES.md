@@ -6,14 +6,14 @@ third-party programs listed below as separate executable files. Each keeps its o
 
 ## mpv (`bin\mpv.exe`)
 
-- Version: mpv v0.42.0, shinchiro Windows build, built on 2026-11-05
+- Version: mpv v0.42.0-269-gafd386480, shinchiro Windows build, built on 2026-12-10
   (run `mpv.exe --version` to see the exact build).
 - Project: <https://github.com/mpv-player/mpv>
 - License: GNU General Public License, version 2 or later (GPLv2+). The Windows build
   links GPL-enabled FFmpeg libraries. A copy of the license is in
   [licenses/GPL-2.0.txt](licenses/GPL-2.0.txt).
-- Source code: <https://github.com/mpv-player/mpv> (tag `v0.42.0`). Build scripts for this
-  Windows build: <https://github.com/shinchiro/mpv-winbuild-cmake>.
+- Source code: <https://github.com/mpv-player/mpv> (tag `v0.42.0`; this build is 269 commits after
+  `v0.42.0`). Build scripts for this Windows build: <https://github.com/shinchiro/mpv-winbuild-cmake>.
 - FFmpeg libraries linked into `mpv.exe`: <https://ffmpeg.org>, source at
   <https://github.com/FFmpeg/FFmpeg>.
 - Spektor starts `mpv.exe` as a separate process and controls it over a named pipe.
@@ -25,6 +25,8 @@ third-party programs listed below as separate executable files. Each keeps its o
 - Project: <https://github.com/yt-dlp/yt-dlp>
 - License: The Unlicense (public domain dedication). Copy in
   [licenses/Unlicense.txt](licenses/Unlicense.txt).
+- Automatic updates download newer `mpv.exe` and `yt-dlp.exe` builds from these official GitHub
+  releases when the user turns automatic updates on.
 
 ## .NET runtime (self-contained packages)
 

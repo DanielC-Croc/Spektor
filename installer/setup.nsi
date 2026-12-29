@@ -6,10 +6,10 @@
 Unicode true
 
 !ifndef VERSION
-  !define VERSION "1.1.0"
+  !define VERSION "1.1.5"
 !endif
 !ifndef VERSION4
-  !define VERSION4 "1.1.0.0"
+  !define VERSION4 "1.1.5.0"
 !endif
 ; Paths are relative to this script's folder (installer\).
 !ifndef SOURCE_DIR
@@ -45,7 +45,7 @@ VIAddVersionKey "LegalCopyright" "Spektor contributors"
 !define MUI_UNICON "..\src\Spektor\Assets\Spektor.ico"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "Welcome to the ${APP_NAME} ${VERSION} Setup"
-!define MUI_WELCOMEPAGE_TEXT "This installs ${APP_NAME} for the current Windows user.$\n$\nNo administrator rights are needed.$\n$\n${APP_NAME} includes the .NET runtime, mpv.exe and yt-dlp.exe. ffmpeg.exe is optional and not included.$\n$\nClick Next to continue."
+!define MUI_WELCOMEPAGE_TEXT "This installs ${APP_NAME} for the current Windows user.$\n$\nNo administrator rights are needed.$\n$\n${APP_NAME} includes the .NET runtime, mpv.exe and yt-dlp.exe. ffmpeg.exe is optional and not included; install it from Settings > Media tool paths > Install tools.$\n$\nClick Next to continue."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${APP_EXE}"
 !define MUI_FINISHPAGE_RUN_TEXT "Run ${APP_NAME}"
 

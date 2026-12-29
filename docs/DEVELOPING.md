@@ -70,7 +70,7 @@ dotnet publish src/Spektor/Spektor.csproj -c Release -r win-x64 --self-contained
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1
 # NSIS in a custom folder (the NSIS zip works without install; unzip it anywhere):
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1 -Version 1.1.0 -NsisDir C:\tools\nsis-3.10
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1 -Version 1.1.5 -NsisDir C:\tools\nsis-3.10
 ```
 
 The script finds `makensis.exe` in `-NsisDir`, then `NSIS_DIR`, `C:\Program Files (x86)\NSIS`,
@@ -79,27 +79,31 @@ The script finds `makensis.exe` in `-NsisDir`, then `NSIS_DIR`, `C:\Program File
 - `_setup.exe` installs for the current user only (`%LOCALAPPDATA%\Programs\Spektor`, no admin
   rights), adds Start Menu entries, an optional desktop shortcut, and an uninstaller in Windows
   Settings > Apps. Uninstall keeps `%LOCALAPPDATA%\Spektor` unless the user agrees to delete it.
-- `_portable.exe` is a single file. First run unpacks the app into a `Spektor-1.1.0` folder next to
+- `_portable.exe` is a single file. First run unpacks the app into a `Spektor-1.1.5` folder next to
   the exe and starts `Spektor.exe`; later runs start at once. If the exe folder is read-only, the app
-  unpacks to `%LOCALAPPDATA%\Programs\Spektor-1.1.0` instead.
+  unpacks to `%LOCALAPPDATA%\Programs\Spektor-1.1.5` instead.
 
 Do not commit the helper binaries. `bin\*.exe` is ignored because `mpv.exe` is about 160 MB and
 GitHub rejects files over 100 MB. Ship them in the release assets only.
 
 ## Release checklist
 
-1. Bump the version: `src/Spektor/Spektor.csproj` (`<Version>`), `src/Spektor/app.manifest`,
+1. **Update the bundled tools first.** Run `scripts\update-tools.ps1` from the repo root. It asks
+   GitHub for the newest `mpv.exe` (shinchiro Windows build) and `yt-dlp.exe` (stable release),
+   compares them with `bin\`, and downloads newer builds into `bin\` (`-CheckOnly` only prints the
+   versions). Every release must ship the newest `mpv.exe` and `yt-dlp.exe`; the script prints the
+   versions to copy into `THIRD-PARTY-NOTICES.md`, the README package line and the new `CHANGELOG.md`
+   section. `build-release.ps1` stops when either tool is missing from `bin\`.
+2. Bump the version: `src/Spektor/Spektor.csproj` (`<Version>`), `src/Spektor/app.manifest`,
    the `!define VERSION` and `!define VERSION4` defaults in `installer\setup.nsi` and
    `installer\portable.nsi`, the file names in the `README.md` download table, the version line
    in `docs/MANUAL.md`, and add the new `CHANGELOG.md` section (see Changelog format below).
-2. Run the build and the full checks with real ffmpeg and mpv (see below).
-3. Run `scripts\build-release.ps1 -Version <version>`.
-4. Test the setup exe, the portable exe and the zip on a clean Windows account or a fresh PC.
-5. Commit, tag `v<version>`, create a GitHub release, paste the new `CHANGELOG.md` section into the
+3. Run the build and the full checks with real ffmpeg and mpv (see below).
+4. Run `scripts\build-release.ps1 -Version <version>`.
+5. Test the setup exe, the portable exe and the zip on a clean Windows account or a fresh PC.
+6. Commit, tag `v<version>`, create a GitHub release, paste the new `CHANGELOG.md` section into the
    release notes (auto-updated apps show that text in the **What's new** window) and attach the files
    from `dist\`.
-6. If you update `mpv.exe` or `yt-dlp.exe`, update the versions listed in
-   `THIRD-PARTY-NOTICES.md` and `CHANGELOG.md`.
 
 ## Automatic updates
 
@@ -108,7 +112,7 @@ When Spektor runs from the setup install and `autoUpdateEnabled` is on, it check
 used only when all of these are true:
 
 - It is not a draft or a prerelease.
-- Its tag parses as a version newer than the running app (`v1.1.0`).
+- Its tag parses as a version newer than the running app (`v1.1.5`).
 - It has an asset named `Spektor-<version>_setup.exe`.
 
 The newest matching release is downloaded to `%LOCALAPPDATA%\Spektor\updates`. On app close, a hidden
@@ -124,6 +128,35 @@ Release bodies of all skipped newer versions are saved in `updates\pending-chang
 start shows them in **What's new** and deletes the file (a matching `CHANGELOG.md` section is the fallback
 when the body is empty). So every release needs its `CHANGELOG.md` section as the release body and the
 setup asset attached.
+
+### Bundled tool updates
+
+When the Spektor release check finds nothing newer (and `autoUpdateEnabled` is on for the setup
+install), the same startup task asks these GitHub endpoints:
+
+- `https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest` for the `yt-dlp.exe` asset.
+- `https://api.github.com/repos/shinchiro/mpv-winbuild-cmake/releases/latest` for the newest plain x64
+  build, `mpv-x86_64-<date>-git-<hash>.7z`.
+
+The installed versions come from `yt-dlp.exe --version` and the `built on <date>` line of
+`mpv.exe --version`. When GitHub has a newer build, the file downloads into
+`%LOCALAPPDATA%\Spektor\updates\tools` (`yt-dlp.exe` directly; `mpv.exe` is extracted from the `.7z`
+archive with the Windows built-in `tar.exe` / bsdtar). The apply script then runs without a setup path
+and copies the tool files into `<install folder>\bin` after Spektor exits, with a retry loop for locked
+files. A Spektor setup update discards separate tool files because the new setup already contains the
+newest tools. `ffmpeg.exe`, `ffprobe.exe`, other user files in `bin` and a tool path set in Settings are
+never touched. The mpv build date comparison allows a one-day time zone difference between the release
+tag date and the build date, so the same build is not downloaded again. Run `scripts\update-tools.ps1`
+before every release so the setup ships the newest `mpv.exe` and `yt-dlp.exe`.
+
+### Install tools guide
+
+**Settings > Media tool paths > Install tools…** opens `Views/ToolsGuideWindow.xaml`, backed by
+`Services/ToolSetup.cs`. It shows the found paths for ffmpeg, ffprobe, whisper-server, mpv and yt-dlp,
+opens the download pages, copies the winget command, and can download
+`https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip` and extract `ffmpeg.exe` and
+`ffprobe.exe` from its `bin` folder straight into the Spektor `bin` folder. Downloads go through
+`%LOCALAPPDATA%\Spektor\downloads` (`.part` files; removed after use).
 
 ## Changelog format
 
@@ -162,6 +195,7 @@ installer/portable.nsi           NSIS single-file portable launcher script
 licenses/                        GPL-2.0.txt and Unlicense.txt
 bin/                             README.txt (tracked); mpv.exe and yt-dlp.exe (not tracked; copied to <output>/bin)
 scripts/build-release.ps1        Publish, zip, setup exe and portable exe
+scripts/update-tools.ps1         Check GitHub and update bin\mpv.exe and bin\yt-dlp.exe (run before each release)
 scripts/make-icon.ps1            Regenerates Assets/Spektor.ico
 src/Spektor/
   Spektor.csproj                net8.0-windows, UseWPF, x64, WinExe
@@ -185,7 +219,8 @@ src/Spektor/
   Models/AppSettings.cs          Persisted settings
   Models/MediaModels.cs          Header parser/sanitizer, quality, tracks, subtitle models
   Models/EditorModels.cs         Crop settings, clips, layers, layer text options, clipboard, clip export requests
-  Services/AppUpdater.cs        GitHub release check, installer download, What's new notes, apply script
+  Services/AppUpdater.cs        GitHub release check, installer and tool downloads, What's new notes, apply script
+  Services/ToolSetup.cs         Optional tool links, ffmpeg zip entry picker and one-click ffmpeg installer
   Services/BinaryLocator.cs      Finds mpv/yt-dlp/ffmpeg/ffprobe in .\bin or configured paths
   Services/PlaybackSession.cs    Playback state, queue, commands, captions, and IPlaybackEngine seam
   Services/PlaybackStallWatch.cs Silent-stall watchdog for streaming links
@@ -243,6 +278,7 @@ src/Spektor/
   Views/ConverterWindow.xaml(.cs) Export window (regular, batch, modal clip mode, presets)
   Views/LibraryWindow.xaml(.cs) Non-modal Library window (playlist queue with .m3u load/save + capture thumbnails)
   Views/WhatsNewWindow.xaml(.cs) Release notes shown once after an automatic update
+  Views/ToolsGuideWindow.xaml(.cs) Install tools guide (ffmpeg one-click install, whisper/OpenSubtitles links)
   Views/AddAudioWindow.xaml(.cs) External audio URL/file dialog
   Views/ExitEditorDialog.xaml(.cs) Editor Mode exit confirmation
   Views/NamePromptDialog.xaml(.cs) Preset name prompt
@@ -273,7 +309,8 @@ against a fake engine (queue, errors, audio-only, subtitles, failures, local pla
 timeout, skip-to-end), editor timeline helpers, converter plans and progress, Explorer verbs with an
 in-memory registry, local file trash (stage, undo, discard, rename on clash, stale purge),
 single-instance framing, auto-update helpers (version tags, release-list parsing, changelog text, apply
-script, pending notes), pure services (settings, editor math/document, cues, audio filters, `.m3u`,
+script, pending notes, yt-dlp/mpv version and release parsing, tool-swap script text, ffmpeg zip
+extraction), pure services (settings, editor math/document, cues, audio filters, `.m3u`,
 title state, presets, preview helpers), editor extensions (clip window, layers, clipboard, text,
 audio effects, accent, project cache), playback extras (editor hold, loops, chapters, resume,
 per-title memory, repeat/shuffle, screenshots), clip plans (plain and layered), and frame rate plans

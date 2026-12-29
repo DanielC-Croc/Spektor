@@ -8,7 +8,7 @@
     <RootNamespace>Spektor</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\Spektor.ico</ApplicationIcon>
-    <Version>1.1.0</Version>
+    <Version>1.1.5</Version>
     <Product>Spektor</Product>
     <Description>A lightweight mpv-backed media player and converter for Windows 11.</Description>
     <Platforms>AnyCPU;x64</Platforms>

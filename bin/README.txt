@@ -20,8 +20,10 @@ model is stored in %LOCALAPPDATA%\Spektor\models by default.
 The build copies this folder to <output>/bin. You can also choose mpv.exe and yt-dlp.exe in
 Spektor's setup prompt or in Settings, and ffmpeg.exe / ffprobe.exe in Settings. ffmpeg.exe and
 ffprobe.exe are also found on the Windows PATH when they are not in this folder or in Settings.
-The release packages include mpv.exe and yt-dlp.exe. Spektor does not update them; replace them
-with newer builds when a streaming site stops working.
+The release packages include mpv.exe and yt-dlp.exe. With automatic updates on, the setup install
+keeps both up to date from the official GitHub releases and ships the newest builds in every Spektor
+release. For portable/zip copies, replace them with newer builds when needed. Developers: run
+scripts\update-tools.ps1 before a release to put the newest mpv.exe and yt-dlp.exe in this folder.
 
 To add "Open in Spektor" to the Explorer right-click menu for the current Windows user,
 turn on the checkbox in Settings and save. No administrator rights or extra files are needed.

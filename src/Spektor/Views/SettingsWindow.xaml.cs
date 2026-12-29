@@ -859,6 +859,12 @@ public partial class SettingsWindow : Window
         }
     }
 
+    private void OpenToolsGuide_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new ToolsGuideWindow(_live) { Owner = this };
+        dialog.ShowDialog();
+    }
+
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         ValidationText.Text = "";

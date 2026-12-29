@@ -7,7 +7,7 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1 -NsisDir C:\tools\nsis-3.10
 param(
-    [string]$Version = "1.1.0",
+    [string]$Version = "1.1.5",
     [string]$NsisDir = ""
 )
 
@@ -17,6 +17,12 @@ Set-Location $root
 
 $publishDir = Join-Path $root "publish\package"
 $distDir = Join-Path $root "dist"
+
+# Both bundled tools must be in bin\ before packaging. Run scripts\update-tools.ps1 first so the
+# release ships the newest mpv.exe and yt-dlp.exe.
+foreach ($tool in @("bin\mpv.exe", "bin\yt-dlp.exe")) {
+    if (-not (Test-Path $tool)) { throw "$tool is missing. Put the newest tool in bin\ first (run scripts\update-tools.ps1)." }
+}
 
 if ($Version -match '^\d+\.\d+\.\d+$') { $version4 = "$Version.0" } else { $version4 = $Version }
 

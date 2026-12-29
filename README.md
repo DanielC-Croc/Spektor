@@ -19,7 +19,7 @@ with `yt-dlp.exe`. There is no Electron, WebView2 or browser engine.
 - **Subtitles**: site subtitles, OpenSubtitles search (your own API key), and optional speech captions through whisper.cpp.
 - **Details**: read and edit media metadata.
 - **Library**: capture-folder thumbnails.
-- **Auto-update**: checks GitHub for a newer release after startup, downloads it in the background and installs it over the current version when you close the app. A failed install leaves the old version in place. The next start shows what's new. On by default; turn it off in Settings > Updates. Works with the setup install.
+- **Auto-update**: checks GitHub for a newer release after startup, downloads it in the background and installs it over the current version when you close the app. It also updates the bundled `mpv.exe` and `yt-dlp.exe` when newer builds are out. A failed install leaves the old version in place. The next start shows what's new. On by default; turn it off in Settings > Updates. Works with the setup install.
 - **Delete with Undo**: delete a local video from the app. An 8-second toast can restore the file, its recent card and its position.
 - **Explorer entries**: "Open in Spektor" and "Open with Spektor Editor" in the right-click menu (optional).
 
@@ -31,12 +31,12 @@ Get the latest release from the [Releases page](../../releases/latest).
 
 | File | Use |
 | --- | --- |
-| `Spektor-1.1.0_setup.exe` | Recommended. Installs for the current Windows user only. No admin rights needed. Adds Start Menu and desktop shortcuts. Updates itself when a new release is out. |
-| `Spektor-1.1.0_portable.exe` | Single file. First run unpacks the app into a `Spektor-1.1.0` folder next to the exe and starts it. No install and no registry entries. |
-| `Spektor-1.1.0-win-x64.zip` | Plain folder with `Spektor.exe` and `bin\`. Extract and run. |
+| `Spektor-1.1.5_setup.exe` | Recommended. Installs for the current Windows user only. No admin rights needed. Adds Start Menu and desktop shortcuts. Updates itself when a new release is out, and keeps `mpv.exe` and `yt-dlp.exe` up to date. |
+| `Spektor-1.1.5_portable.exe` | Single file. First run unpacks the app into a `Spektor-1.1.5` folder next to the exe and starts it. No install and no registry entries. |
+| `Spektor-1.1.5-win-x64.zip` | Plain folder with `Spektor.exe` and `bin\`. Extract and run. |
 
-All three include the .NET 8 runtime, `mpv.exe` v0.42.0 and `yt-dlp.exe` 2026.12.12. Nothing else is
-needed for playback or links.
+All three include the .NET 8 runtime, `mpv.exe` v0.42.0-269-gafd386480 (shinchiro build, built 2026-12-10)
+and `yt-dlp.exe` 2026.12.12. Nothing else is needed for playback or links.
 
 > **Windows warning**: the exe files are not code-signed yet. Windows SmartScreen can show
 > "Windows protected your PC". Click **More info**, then **Run anyway**.
@@ -52,7 +52,14 @@ Export and clip export do not work.
 Spektor looks for them in this order: the path in Settings, the `bin` folder next to `Spektor.exe`,
 then a folder on the Windows `PATH`.
 
-**Option 1: winget (easiest)**
+**Option 1: inside Spektor (easiest)**
+
+Open **Settings > Media tool paths** and click **Install tools…**. In the guide, click **Install to bin folder**.
+Spektor downloads the Windows build from [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) and copies `ffmpeg.exe`
+and `ffprobe.exe` into its `bin` folder. They work at once; no restart is needed. The same guide has download
+links, the winget command and steps for `whisper-server.exe`.
+
+**Option 2: winget**
 
 Open a terminal and run:
 
@@ -60,9 +67,10 @@ Open a terminal and run:
 winget install -e --id Gyan.FFmpeg
 ```
 
-This installs both tools and adds them to `PATH`. Restart Spektor after the install.
+This installs both tools and adds them to `PATH`. Restart Spektor after the install. You can also copy this
+command from the **Install tools…** guide.
 
-**Option 2: manual download**
+**Option 3: manual download**
 
 1. Download a Windows build: `ffmpeg-release-essentials.zip` from [gyan.dev](https://www.gyan.dev/ffmpeg/builds/),
    or a `win64-gpl` build from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds/releases).
@@ -78,7 +86,8 @@ You can also keep the two files anywhere and set their paths in Settings, under 
 ### Other optional tools (not included)
 
 - **Speech captions**: `whisper-server.exe` from whisper.cpp and a speech model (about 574 MB,
-  downloaded in Settings).
+  downloaded in Settings). The **Install tools…** guide in Settings > Media tool paths has the download
+  steps for the engine.
 - **OpenSubtitles API key**: for OpenSubtitles search.
 
 ## Quick start
@@ -91,9 +100,11 @@ You can also keep the two files anywhere and set their paths in Settings, under 
 
 Spektor has no telemetry and no accounts. It sends no usage data.
 
-The app contacts the network only for links you open (through yt-dlp and mpv), the update check on
-GitHub (when auto-update is on, or when you click **Check now** in Settings), and features you turn on:
-OpenSubtitles search and login with your own key, and the whisper model download from Hugging Face. Settings, recent items, resume positions, logs and saved editor projects stay on your
+The app contacts the network only for links you open (through yt-dlp and mpv), the update checks on
+GitHub (Spektor releases, `mpv.exe` and `yt-dlp.exe`, when auto-update is on or when you click **Check now**
+in Settings), the ffmpeg download from gyan.dev when you click **Install to bin folder** in the Install tools
+guide, and features you turn on: OpenSubtitles search and login with your own key, and the whisper model
+download from Hugging Face. Settings, recent items, resume positions, logs and saved editor projects stay on your
 PC under `%LOCALAPPDATA%\Spektor`. When you delete a local video in the app, the file moves to
 `%LOCALAPPDATA%\Spektor\trash` and is deleted for good when the 8-second undo window ends.
 

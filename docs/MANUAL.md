@@ -1,6 +1,6 @@
 # Spektor Manual
 
-Full manual for Spektor 1.1.0. See the [README](../README.md) for download, quick start and the feature list.
+Full manual for Spektor 1.1.5. See the [README](../README.md) for download, quick start and the feature list.
 
 ## Using Spektor
 
@@ -711,7 +711,7 @@ Settings are stored in `%LOCALAPPDATA%\Spektor\settings.json` (`forwardBufferMb`
   - **Editor**: Editor and appearance (global accent color, new clip window and undo history).
   - **Media and tools**: Media tool paths; Explorer context menu; Library.
   - **Subtitles**: Built-in subtitles; Speech captions; OpenSubtitles.
-  - **App**: Updates (automatic updates toggle, installed version, Check now).
+  - **App**: Updates (automatic updates toggle, installed version, Check now; covers Spektor, mpv.exe and yt-dlp.exe).
 - **Global accent color** is a color picker (purple `#A77BFF` by default); it recolors selected layers,
   clip bars, focus borders and active toggles across the app. **New clip window** sets how many seconds New
   clip extends on each side of the playhead (1–120, default 5). **Undo history** sets how many recent
@@ -728,7 +728,8 @@ Settings are stored in `%LOCALAPPDATA%\Spektor\settings.json` (`forwardBufferMb`
   setting) and **Use global media keys (play/pause, stop, next, previous)**, which works while Spektor is in
   the background. Registration is best effort; other apps can hold these keys.
 - **Updates**: **Keep Spektor up to date automatically** (on by default), the installed version, and
-  **Check now** for a manual GitHub check. See [Updates](#updates).
+  **Check now** for a manual GitHub check. The same toggle also keeps the bundled `mpv.exe` and `yt-dlp.exe`
+  up to date. See [Updates](#updates).
 
 - Forward buffer limit: 50–500 MB, default 150 MB. Backward buffer limit: 0–250 MB, default 50 MB. Saving
   applies both live to the running mpv process over IPC (`demuxer-max-bytes`, `demuxer-max-back-bytes`).
@@ -747,7 +748,10 @@ too. Library: the Grid / List choice in the Library window is saved as `libraryV
   site links, pipe fallback and direct links; local files are not timed.
 - OpenSubtitles API key, optional account, cached token status, and **Forget token**.
 - Binary paths for mpv, yt-dlp, ffmpeg, and ffprobe; leave a path empty to use the local `bin` folder.
-  ffmpeg and ffprobe also fall back to a folder on the Windows `PATH`.
+  ffmpeg and ffprobe also fall back to a folder on the Windows `PATH`. **Install tools…** opens a guide
+  with a one-click ffmpeg/ffprobe install into `bin` (downloads the Windows build from gyan.dev), download
+  pages, the `winget install -e --id Gyan.FFmpeg` command, and steps for `whisper-server.exe` and the
+  OpenSubtitles API key. The ffmpeg files work at once; no restart is needed.
 - **Add "Open in Spektor" and "Open with Spektor Editor" to the Explorer right-click menu**: installs or
   removes both per-user Explorer verbs when you save. The status line shows whether the entries are currently
   installed.
@@ -765,6 +769,12 @@ With **Keep Spektor up to date automatically** on (default), Spektor asks GitHub
 `DanielC-Croc/Spektor` a few seconds after startup. If a newer version exists, it downloads its
 `Spektor-<version>_setup.exe` into `%LOCALAPPDATA%\Spektor\updates` in the background and shows a toast.
 
+When no newer Spektor release is waiting, the same check also asks GitHub for the newest `yt-dlp.exe`
+release and the newest `mpv.exe` Windows build (shinchiro builds). If the tool in the install `bin` folder
+is older, Spektor downloads the new `yt-dlp.exe` or `mpv.exe` into `%LOCALAPPDATA%\Spektor\updates\tools`
+in the background and shows a toast. Nothing changes while Spektor runs. Each Spektor release also
+includes the newest `mpv.exe` and `yt-dlp.exe` that were available at build time.
+
 The update installs when you close Spektor. A hidden PowerShell script waits for the app to exit, then
 runs the new setup silently over the current version in the same folder. It does not uninstall the old
 version first, so a failed setup leaves the old app in place. After the setup, the script checks that
@@ -775,17 +785,24 @@ folder (for example `ffmpeg.exe`) stay as they are. Steps are written to
 `%LOCALAPPDATA%\Spektor\updates\apply-update.log`. The next start shows a **What's new** window with the
 release notes of every version you skipped.
 
-- The update check needs the setup install (`%LOCALAPPDATA%\Programs\Spektor` by default). Portable and
-  zip copies never update themselves.
+The same script swaps downloaded `yt-dlp.exe` and `mpv.exe` files into the install `bin` folder when no
+Spektor setup update ran (or the setup failed). A successful setup already brings the newest tools, so
+separate tool files are discarded then. A tool file that cannot be replaced (for example a file in use)
+stays queued for the next exit. A tool path set in Settings that points to another folder is not touched.
+The log line names each tool it updated.
+
+- The update checks (Spektor, mpv and yt-dlp) need the setup install (`%LOCALAPPDATA%\Programs\Spektor` by
+  default). Portable and zip copies never update themselves; for those, put new tool files in `bin` by hand.
 - The old-file cleanup reads `install-files.txt`, which every package has. An update from 1.0.0 has no
   previous file list, so old files from 1.0.0 that the new version does not ship stay in the folder.
 - Drafts, prereleases, tags that are not newer than the running version, and releases without a
   `_setup.exe` file are ignored.
 - If you start Spektor while the update is still installing, it shows a short message and closes. Open
   it again in a few seconds.
-- **Check now** in Settings asks GitHub right away and shows the result without changing anything.
-- Turning the setting off stops the startup check. A downloaded update that was not installed yet is
-  not applied.
+- **Check now** in Settings asks GitHub right away for a newer Spektor release and shows the result
+  without changing anything.
+- Turning the setting off stops the startup check and the bundled tool updates. A downloaded update that
+  was not installed yet is not applied.
 
 ## How playback and memory work
 

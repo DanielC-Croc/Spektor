@@ -1,4 +1,5 @@
 using System.IO;
+using System.IO.Compression;
 using Spektor.Models;
 using Spektor.Services;
 
@@ -132,6 +133,108 @@ internal static partial class Program
         settings.Normalize();
         Check(!settings.AutoUpdateEnabled && !settings.Clone().AutoUpdateEnabled, "the auto-update toggle survives normalize and clone");
 
+        // Bundled tool updates: yt-dlp version helpers
+        Equal("2026.12.12", AppUpdater.ParseYtDlpVersion("2026.12.12\r\n"), "yt-dlp version is read from --version output");
+        Check(AppUpdater.ParseYtDlpVersion("not a version") is null && AppUpdater.ParseYtDlpVersion("") is null, "bad yt-dlp version output is rejected");
+        Check(AppUpdater.CompareYtDlpVersions("2026.12.12", "2026.11.18") > 0, "a newer yt-dlp date is newer");
+        Check(AppUpdater.CompareYtDlpVersions("2026.12.12", "2026.12.12") == 0, "equal yt-dlp versions are equal");
+        Check(AppUpdater.CompareYtDlpVersions("2026.12.12", "2026.12.13.012345") < 0, "a nightly yt-dlp build is newer than the same day's release");
+        Check(AppUpdater.CompareYtDlpVersions("2026.2", "2026.10") < 0, "yt-dlp parts compare as numbers, not text");
+
+        // Bundled tool updates: mpv build date helpers
+        Equal(new DateTime(2026, 11, 5), AppUpdater.ParseMpvBuildDate("mpv v0.42.0 Copyright\r\n built on Nov  5 2026 00:07:39\r\n"), "mpv build date is read from --version output");
+        Equal(new DateTime(2026, 12, 10), AppUpdater.ParseMpvBuildDate("mpv v0.42.0-269-gafd386480\r\n built on Dec 10 2026 00:31:08\r\n"), "mpv git build date is read from --version output");
+        Check(AppUpdater.ParseMpvBuildDate("mpv v0.42.0") is null, "mpv output without a build line has no date");
+        Equal(new DateTime(2026, 12, 10), AppUpdater.ParseMpvReleaseTag("20261210"), "an mpv release tag parses as a date");
+        Check(AppUpdater.ParseMpvReleaseTag("v0.42.0") is null && AppUpdater.ParseMpvReleaseTag("2026121") is null, "a non-date mpv tag is rejected");
+        Check(AppUpdater.IsNewerMpvBuild(new DateTime(2026, 12, 10), new DateTime(2026, 11, 5)), "a newer mpv build date is newer");
+        Check(!AppUpdater.IsNewerMpvBuild(new DateTime(2026, 12, 10), new DateTime(2026, 12, 10)), "the same mpv build is not newer");
+        Check(!AppUpdater.IsNewerMpvBuild(new DateTime(2026, 12, 10), new DateTime(2026, 12, 9)), "a one-day time zone shift does not trigger a new mpv update");
+
+        // Bundled tool updates: GitHub release JSON
+        var ytReleaseJson = """
+        { "tag_name": "2026.12.20", "draft": false, "prerelease": false,
+          "assets": [ { "name": "SHA2-256SUMS", "browser_download_url": "https://example.test/sums" },
+                      { "name": "yt-dlp.exe", "browser_download_url": "https://example.test/yt-dlp.exe" } ] }
+        """;
+        var ytRelease = AppUpdater.ParseYtDlpRelease(ytReleaseJson);
+        Check(ytRelease is not null && ytRelease.Version == "2026.12.20" && ytRelease.DownloadUrl == "https://example.test/yt-dlp.exe" && ytRelease.FileName == "yt-dlp.exe", "the yt-dlp release picks the yt-dlp.exe asset");
+        Check(AppUpdater.ParseYtDlpRelease(ytReleaseJson.Replace("\"prerelease\": false", "\"prerelease\": true")) is null, "a yt-dlp prerelease is ignored");
+        Check(AppUpdater.ParseYtDlpRelease("""{ "tag_name": "2026.12.20", "assets": [ { "name": "other.exe", "browser_download_url": "https://example.test/o.exe" } ] }""") is null, "a yt-dlp release without yt-dlp.exe is ignored");
+
+        var mpvReleaseJson = """
+        { "tag_name": "20261210", "draft": false, "prerelease": false,
+          "assets": [ { "name": "mpv-dev-x86_64-20261210-git-afd386480c.7z", "browser_download_url": "https://example.test/dev.7z" },
+                      { "name": "mpv-i686-20261210-git-afd386480c.7z", "browser_download_url": "https://example.test/x86.7z" },
+                      { "name": "mpv-x86_64-v3-20261210-git-afd386480c.7z", "browser_download_url": "https://example.test/v3.7z" },
+                      { "name": "mpv-x86_64-20261210-git-afd386480c.7z", "browser_download_url": "https://example.test/mpv.7z" } ] }
+        """;
+        var mpvRelease = AppUpdater.ParseMpvRelease(mpvReleaseJson);
+        Check(mpvRelease is not null && mpvRelease.Version == "20261210" && mpvRelease.DownloadUrl == "https://example.test/mpv.7z" && mpvRelease.FileName == "mpv-x86_64-20261210-git-afd386480c.7z", "the mpv release picks the plain x86_64 archive");
+        Check(AppUpdater.ParseMpvRelease(mpvReleaseJson.Replace("\"draft\": false", "\"draft\": true")) is null, "a draft mpv release is ignored");
+        Check(AppUpdater.ParseMpvRelease("""{ "tag_name": "20261210", "assets": [ { "name": "mpv-x86_64-v3-20261210-git-afd386480c.7z", "browser_download_url": "https://example.test/v3.7z" } ] }""") is null, "an mpv release with only other builds is ignored");
+
+        // Apply script: tool-only update and tool files next to a setup update
+        var toolScript = AppUpdater.BuildApplyScript(@"C:\u\updates", @"C:\u\app", "", 4242, "");
+        Check(toolScript.Contains("$setup = ''", StringComparison.Ordinal) && toolScript.Contains("$expectedVersion = ''", StringComparison.Ordinal), "a tool-only script has no setup or expected version");
+        Check(toolScript.Contains("no app installer is ready; skipping the app install", StringComparison.Ordinal), "a tool-only script skips the app install");
+        Check(toolScript.Contains("foreach ($tool in @('yt-dlp.exe', 'mpv.exe'))", StringComparison.Ordinal), "the apply script swaps yt-dlp.exe and mpv.exe");
+        Check(toolScript.Contains("Copy-Item -LiteralPath $src -Destination $dst -Force -ErrorAction Stop", StringComparison.Ordinal), "tool files copy into the install bin folder");
+        Check(toolScript.Contains("the new setup already has the newest tools; discarded separate tool updates", StringComparison.Ordinal), "a successful setup discards separate tool downloads");
+        Check(script.Contains("updated tool", StringComparison.Ordinal), "a setup update script also knows about tool files");
+        Check(script.Contains("no app installer is ready; skipping the app install", StringComparison.Ordinal), "a setup update script skips the install when the setup file is gone");
+        Equal(Path.Combine(@"C:\u\updates", "tools"), AppUpdater.ToolsDirectory(@"C:\u\updates"), "tool downloads live in updates/tools");
+
+        // Tool setup helpers: ffmpeg zip entries and extraction
+        var entries = new[] { "ffmpeg-9.1-essentials_build/README.txt", "ffmpeg-9.1-essentials_build/bin/ffmpeg.exe", "ffmpeg-9.1-essentials_build/bin/ffplay.exe", "ffmpeg-9.1-essentials_build/bin/ffprobe.exe" };
+        var picked = ToolSetup.FindFfmpegEntries(entries);
+        Check(picked.Ffmpeg == "ffmpeg-9.1-essentials_build/bin/ffmpeg.exe" && picked.Ffprobe == "ffmpeg-9.1-essentials_build/bin/ffprobe.exe", "ffmpeg and ffprobe are picked from the archive bin folder");
+        var noProbe = ToolSetup.FindFfmpegEntries(new[] { "ffmpeg-9.1-essentials_build/bin/ffmpeg.exe", "ffmpeg-9.1-essentials_build/ffprobe.exe" });
+        Check(noProbe.Ffmpeg is not null && noProbe.Ffprobe is null, "a tool outside the bin folder is not picked");
+
+        using var toolDir = new TempDir("toolsetup");
+        var zipPath = Path.Combine(toolDir.Path, "ffmpeg.zip");
+        using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+        {
+            WriteZipEntry(zip, "ffmpeg-9.1-essentials_build/bin/ffmpeg.exe", 1_100_000);
+            WriteZipEntry(zip, "ffmpeg-9.1-essentials_build/bin/ffprobe.exe", 1_050_000);
+            WriteZipEntry(zip, "ffmpeg-9.1-essentials_build/bin/ffplay.exe", 1_200_000);
+        }
+        var toolBinDir = Path.Combine(toolDir.Path, "bin");
+        ToolSetup.ExtractFfmpeg(zipPath, toolBinDir);
+        Check(new FileInfo(Path.Combine(toolBinDir, "ffmpeg.exe")).Length == 1_100_000 && new FileInfo(Path.Combine(toolBinDir, "ffprobe.exe")).Length == 1_050_000, "ffmpeg extraction writes ffmpeg.exe and ffprobe.exe");
+        Check(!File.Exists(Path.Combine(toolBinDir, "ffplay.exe")), "ffmpeg extraction skips ffplay.exe");
+        Check(!File.Exists(Path.Combine(toolBinDir, "ffmpeg.exe.part")) && !File.Exists(Path.Combine(toolBinDir, "ffprobe.exe.part")), "ffmpeg extraction leaves no .part files");
+        var badZip = Path.Combine(toolDir.Path, "bad.zip");
+        using (var zip = ZipFile.Open(badZip, ZipArchiveMode.Create))
+        {
+            WriteZipEntry(zip, "ffmpeg-9.1-essentials_build/bin/ffmpeg.exe", 1_100_000);
+        }
+        var missingProbeThrew = false;
+        try
+        {
+            ToolSetup.ExtractFfmpeg(badZip, Path.Combine(toolDir.Path, "bin2"));
+        }
+        catch (IOException)
+        {
+            missingProbeThrew = true;
+        }
+        Check(missingProbeThrew && !File.Exists(Path.Combine(toolDir.Path, "bin2", "ffmpeg.exe")), "a zip without ffprobe.exe is rejected before anything is copied");
+
         return Task.CompletedTask;
+    }
+
+    private static void WriteZipEntry(ZipArchive zip, string name, int bytes)
+    {
+        var entry = zip.CreateEntry(name, CompressionLevel.NoCompression);
+        using var stream = entry.Open();
+        var chunk = new byte[64 * 1024];
+        var left = bytes;
+        while (left > 0)
+        {
+            var count = Math.Min(left, chunk.Length);
+            stream.Write(chunk, 0, count);
+            left -= count;
+        }
     }
 }

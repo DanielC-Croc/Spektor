@@ -545,6 +545,14 @@
                         </Grid>
                         <TextBlock Style="{StaticResource HintText}" Margin="0,8,0,0"
                                    Text="Leave a path empty to use the local bin folder. ffmpeg and ffprobe also fall back to a folder on PATH. You can also pick mpv or yt-dlp from the missing-binary prompt in the player. ffmpeg is also needed for seek frame previews and the storyboard strip." />
+                        <TextBlock Style="{StaticResource HintText}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   Text="ffmpeg, ffprobe and whisper-server.exe are not included with Spektor. The guide has a one-click ffmpeg install into the bin folder, download links and the winget command." />
+                        <Button x:Name="OpenToolsGuideButton"
+                                Content="Install tools…"
+                                Style="{StaticResource DenseButton}"
+                                HorizontalAlignment="Left"
+                                Margin="0,12,0,0"
+                                Click="OpenToolsGuide_Click" />
                     </StackPanel>
                 </Border>
 
@@ -771,7 +779,7 @@
                                   Margin="0,12,0,0"
                                   Content="Keep Spektor up to date automatically" />
                         <TextBlock Style="{StaticResource HintText}" Margin="25,4,0,0" TextWrapping="Wrap"
-                                   Text="Spektor checks GitHub for a new release when it starts and downloads it in the background. The update installs when you close Spektor: the new setup installs over the old version without touching your settings, projects, history or the tools in the bin folder, then old files not in the new version are removed. A failed install leaves the old version in place. The next start shows what's new. Works with the setup install; portable and zip copies are not updated automatically." />
+                                   Text="Spektor checks GitHub for a new release when it starts and downloads it in the background. The update installs when you close Spektor: the new setup installs over the old version without touching your settings, projects, history or extra tools in the bin folder, then old files not in the new version are removed. Spektor also updates the bundled mpv.exe and yt-dlp.exe when newer builds are out. A failed install leaves the old version in place. The next start shows what's new. Works with the setup install; portable and zip copies are not updated automatically." />
                         <Grid Margin="0,12,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />

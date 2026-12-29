@@ -5854,7 +5854,7 @@ public partial class MainWindow : Window
             try
             {
                 // State is flushed: let a downloaded update replace the app while it closes.
-                LaunchReadyUpdateOnExit();
+                LaunchReadyUpdatesOnExit();
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
             {
