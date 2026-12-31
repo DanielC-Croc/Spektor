@@ -5,9 +5,10 @@ public static class ImageZoomMath
 {
     /// <summary>
     /// Scale that fits an image in the viewport with a margin. Large images shrink; small images stay at
-    /// 100% (Fit never upscales). Returns 1.0 while the viewport has no usable size.
+    /// 100% unless allowUpscale is true (vector images, which stay sharp when enlarged). Returns 1.0 while
+    /// the viewport has no usable size.
     /// </summary>
-    public static double FitZoom(double viewWidth, double viewHeight, double imageWidth, double imageHeight, double margin, double minZoom = 0.01)
+    public static double FitZoom(double viewWidth, double viewHeight, double imageWidth, double imageHeight, double margin, double minZoom = 0.01, bool allowUpscale = false)
     {
         if (imageWidth <= 0 || imageHeight <= 0 || viewWidth <= margin * 2 || viewHeight <= margin * 2)
         {
@@ -16,7 +17,8 @@ public static class ImageZoomMath
 
         var scaleX = (viewWidth - margin) / imageWidth;
         var scaleY = (viewHeight - margin) / imageHeight;
-        return Math.Clamp(Math.Min(1.0, Math.Min(scaleX, scaleY)), minZoom, 1.0);
+        var scale = Math.Min(scaleX, scaleY);
+        return allowUpscale ? Math.Max(scale, minZoom) : Math.Clamp(Math.Min(1.0, scale), minZoom, 1.0);
     }
 
     /// <summary>Lowest zoom allowed: a quarter of the fit zoom, never below the floor and never above 100%.</summary>

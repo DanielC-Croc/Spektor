@@ -12,11 +12,12 @@ namespace Spektor.Services;
 /// <summary>An SVG file parsed into a WPF drawing that stays sharp at every zoom level.</summary>
 public sealed class SvgImage
 {
-    public SvgImage(DrawingImage source, double width, double height)
+    public SvgImage(DrawingImage source, double width, double height, IReadOnlyList<string>? skippedParts = null)
     {
         Source = source;
         Width = width;
         Height = height;
+        SkippedParts = skippedParts ?? Array.Empty<string>();
     }
 
     /// <summary>Vector image source for the viewer. Its bounds are exactly (0, 0, Width, Height).</summary>
@@ -25,6 +26,9 @@ public sealed class SvgImage
     public double Width { get; }
 
     public double Height { get; }
+
+    /// <summary>Names of SVG parts that were skipped (for example "filters" or "external images").</summary>
+    public IReadOnlyList<string> SkippedParts { get; }
 }
 
 /// <summary>
@@ -157,6 +161,9 @@ public static class SvgRenderer
         logicalHeight = Math.Clamp(logicalHeight, 1, 100_000);
         context.Width = logicalWidth;
         context.Height = logicalHeight;
+        context.UserWidth = viewBox?.Width ?? logicalWidth;
+        context.UserHeight = viewBox?.Height ?? logicalHeight;
+        var skippedParts = FindSkippedParts(document);
 
         var rootState = ResolveStyle(root, new SvgState(), context).State;
         var content = new DrawingGroup();
@@ -190,7 +197,61 @@ public static class SvgRenderer
         rootGroup.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, logicalWidth, logicalHeight))));
         rootGroup.Children.Add(viewport);
 
-        return new SvgImage(new DrawingImage(rootGroup), logicalWidth, logicalHeight);
+        return new SvgImage(new DrawingImage(rootGroup), logicalWidth, logicalHeight, skippedParts);
+    }
+
+    private static List<string> FindSkippedParts(XDocument document)
+    {
+        var found = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var element in document.Descendants())
+        {
+            switch (element.Name.LocalName)
+            {
+                case "filter":
+                    found.Add("filters");
+                    break;
+                case "mask":
+                    found.Add("masks");
+                    break;
+                case "pattern":
+                    found.Add("patterns");
+                    break;
+                case "marker":
+                    found.Add("markers");
+                    break;
+                case "script":
+                    found.Add("scripts");
+                    break;
+                case "animate":
+                case "animateTransform":
+                case "animateMotion":
+                case "set":
+                    found.Add("animations");
+                    break;
+                case "foreignObject":
+                    found.Add("embedded HTML");
+                    break;
+                case "image":
+                    var href = Href(element);
+                    if (!string.IsNullOrEmpty(href) && !href.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        found.Add("external images");
+                    }
+
+                    break;
+            }
+        }
+
+        var ordered = new List<string>();
+        foreach (var name in new[] { "filters", "masks", "patterns", "markers", "animations", "scripts", "embedded HTML", "external images" })
+        {
+            if (found.Contains(name))
+            {
+                ordered.Add(name);
+            }
+        }
+
+        return ordered;
     }
 
     private static Rect? TryParseViewBox(string? text)
@@ -827,7 +888,7 @@ public static class SvgRenderer
                 break;
 
             case "image":
-                content = BuildImage(element, state);
+                content = BuildImage(element, state, context);
                 break;
 
             case "text":
@@ -921,8 +982,8 @@ public static class SvgRenderer
                 drawing = Wrap(drawing, ParseTransform(Attr(target, "transform")), symbolOpacity, symbolClip);
 
                 var symbolViewBox = TryParseViewBox(Attr(target, "viewBox"));
-                var useWidth = NumberAttr(element, "width");
-                var useHeight = NumberAttr(element, "height");
+                var useWidth = NumberAttr(element, "width", context.UserWidth);
+                var useHeight = NumberAttr(element, "height", context.UserHeight);
                 if (symbolViewBox is not null && useWidth > 0 && useHeight > 0)
                 {
                     var box = new DrawingGroup
@@ -944,8 +1005,8 @@ public static class SvgRenderer
                 return null;
             }
 
-            var x = NumberAttr(element, "x");
-            var y = NumberAttr(element, "y");
+            var x = NumberAttr(element, "x", context.UserWidth);
+            var y = NumberAttr(element, "y", context.UserHeight);
             if (Math.Abs(x) < 1e-9 && Math.Abs(y) < 1e-9)
             {
                 return drawing;
@@ -961,7 +1022,7 @@ public static class SvgRenderer
         }
     }
 
-    private static Drawing? BuildImage(XElement element, SvgState state)
+    private static Drawing? BuildImage(XElement element, SvgState state, SvgContext context)
     {
         if (!state.Visible)
         {
@@ -1009,10 +1070,10 @@ public static class SvgRenderer
             return null;
         }
 
-        var x = NumberAttr(element, "x");
-        var y = NumberAttr(element, "y");
-        var width = NumberAttr(element, "width");
-        var height = NumberAttr(element, "height");
+        var x = NumberAttr(element, "x", context.UserWidth);
+        var y = NumberAttr(element, "y", context.UserHeight);
+        var width = NumberAttr(element, "width", context.UserWidth);
+        var height = NumberAttr(element, "height", context.UserHeight);
         if (width <= 0)
         {
             width = bitmap.PixelWidth;
@@ -1043,7 +1104,7 @@ public static class SvgRenderer
             return null;
         }
 
-        var geometry = CreateShapeGeometry(element, tag);
+        var geometry = CreateShapeGeometry(element, tag, context);
         if (geometry is null)
         {
             return null;
@@ -1064,16 +1125,18 @@ public static class SvgRenderer
         return new GeometryDrawing(fill, pen, geometry);
     }
 
-    private static Geometry? CreateShapeGeometry(XElement element, string tag)
+    private static Geometry? CreateShapeGeometry(XElement element, string tag, SvgContext context)
     {
+        var unitX = context.UserWidth;
+        var unitY = context.UserHeight;
         switch (tag)
         {
             case "rect":
             {
-                var x = NumberAttr(element, "x");
-                var y = NumberAttr(element, "y");
-                var width = NumberAttr(element, "width");
-                var height = NumberAttr(element, "height");
+                var x = NumberAttr(element, "x", unitX);
+                var y = NumberAttr(element, "y", unitY);
+                var width = NumberAttr(element, "width", unitX);
+                var height = NumberAttr(element, "height", unitY);
                 if (width <= 0 || height <= 0)
                 {
                     return null;
@@ -1081,8 +1144,8 @@ public static class SvgRenderer
 
                 var hasRx = element.Attribute("rx") is not null;
                 var hasRy = element.Attribute("ry") is not null;
-                var rx = NumberAttr(element, "rx");
-                var ry = NumberAttr(element, "ry");
+                var rx = NumberAttr(element, "rx", unitX);
+                var ry = NumberAttr(element, "ry", unitY);
                 if (hasRx && !hasRy)
                 {
                     ry = rx;
@@ -1100,29 +1163,31 @@ public static class SvgRenderer
 
             case "circle":
             {
-                var radius = NumberAttr(element, "r");
+                var radius = NumberAttr(element, "r", context.Diagonal);
                 if (radius <= 0)
                 {
                     return null;
                 }
 
-                return new EllipseGeometry(new Point(NumberAttr(element, "cx"), NumberAttr(element, "cy")), radius, radius);
+                return new EllipseGeometry(new Point(NumberAttr(element, "cx", unitX), NumberAttr(element, "cy", unitY)), radius, radius);
             }
 
             case "ellipse":
             {
-                var rx = NumberAttr(element, "rx");
-                var ry = NumberAttr(element, "ry");
+                var rx = NumberAttr(element, "rx", unitX);
+                var ry = NumberAttr(element, "ry", unitY);
                 if (rx <= 0 || ry <= 0)
                 {
                     return null;
                 }
 
-                return new EllipseGeometry(new Point(NumberAttr(element, "cx"), NumberAttr(element, "cy")), rx, ry);
+                return new EllipseGeometry(new Point(NumberAttr(element, "cx", unitX), NumberAttr(element, "cy", unitY)), rx, ry);
             }
 
             case "line":
-                return new LineGeometry(new Point(NumberAttr(element, "x1"), NumberAttr(element, "y1")), new Point(NumberAttr(element, "x2"), NumberAttr(element, "y2")));
+                return new LineGeometry(
+                    new Point(NumberAttr(element, "x1", unitX), NumberAttr(element, "y1", unitY)),
+                    new Point(NumberAttr(element, "x2", unitX), NumberAttr(element, "y2", unitY)));
 
             case "polyline":
             case "polygon":
@@ -1222,7 +1287,7 @@ public static class SvgRenderer
         var clipTransform = ParseTransform(Attr(clipElement, "transform"));
         foreach (var child in clipElement.Elements())
         {
-            var geometry = CreateShapeGeometry(child, child.Name.LocalName);
+            var geometry = CreateShapeGeometry(child, child.Name.LocalName, context);
             if (geometry is null)
             {
                 continue;
@@ -1325,7 +1390,7 @@ public static class SvgRenderer
         {
             chain.Add(current);
             var href = Href(current);
-            if (string.IsNullOrEmpty(href) || href[0] != '#' || depth > 16)
+            if (string.IsNullOrEmpty(href) || href[0] != '#')
             {
                 break;
             }
@@ -1423,10 +1488,10 @@ public static class SvgRenderer
         GradientBrush brush;
         if (NameIs(gradient, "linearGradient"))
         {
-            var x1 = GradientCoord(GetAttribute("x1") ?? "0%", relative, context.Width);
-            var y1 = GradientCoord(GetAttribute("y1") ?? "0%", relative, context.Height);
-            var x2 = GradientCoord(GetAttribute("x2") ?? "100%", relative, context.Width);
-            var y2 = GradientCoord(GetAttribute("y2") ?? "0%", relative, context.Height);
+            var x1 = GradientCoord(GetAttribute("x1") ?? "0%", relative, context.UserWidth);
+            var y1 = GradientCoord(GetAttribute("y1") ?? "0%", relative, context.UserHeight);
+            var x2 = GradientCoord(GetAttribute("x2") ?? "100%", relative, context.UserWidth);
+            var y2 = GradientCoord(GetAttribute("y2") ?? "0%", relative, context.UserHeight);
             brush = new LinearGradientBrush
             {
                 GradientStops = stops,
@@ -1438,17 +1503,17 @@ public static class SvgRenderer
         }
         else
         {
-            var diagonal = Math.Sqrt((context.Width * context.Width + context.Height * context.Height) / 2.0);
-            var cx = GradientCoord(GetAttribute("cx") ?? "50%", relative, context.Width);
-            var cy = GradientCoord(GetAttribute("cy") ?? "50%", relative, context.Height);
+            var diagonal = context.Diagonal;
+            var cx = GradientCoord(GetAttribute("cx") ?? "50%", relative, context.UserWidth);
+            var cy = GradientCoord(GetAttribute("cy") ?? "50%", relative, context.UserHeight);
             var radius = GradientCoord(GetAttribute("r") ?? "50%", relative, diagonal);
             if (radius <= 0)
             {
                 return null;
             }
 
-            var fx = GetAttribute("fx") is { } fxText ? GradientCoord(fxText, relative, context.Width) : cx;
-            var fy = GetAttribute("fy") is { } fyText ? GradientCoord(fyText, relative, context.Height) : cy;
+            var fx = GetAttribute("fx") is { } fxText ? GradientCoord(fxText, relative, context.UserWidth) : cx;
+            var fy = GetAttribute("fy") is { } fyText ? GradientCoord(fyText, relative, context.UserHeight) : cy;
             brush = new RadialGradientBrush
             {
                 GradientStops = stops,
@@ -1559,7 +1624,8 @@ public static class SvgRenderer
 
             if (hex.Length == 8 && uint.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var rgba))
             {
-                return Color.FromArgb((byte)(rgba >> 24), (byte)(rgba >> 16), (byte)(rgba >> 8), (byte)rgba);
+                // CSS puts alpha last (#RRGGBBAA); WPF colors put it first.
+                return Color.FromArgb((byte)rgba, (byte)(rgba >> 24), (byte)(rgba >> 16), (byte)(rgba >> 8));
             }
 
             return null;
@@ -1782,8 +1848,8 @@ public static class SvgRenderer
             return null;
         }
 
-        var x = NumberAttr(element, "x") + NumberAttr(element, "dx");
-        var y = NumberAttr(element, "y") + NumberAttr(element, "dy");
+        var x = NumberAttr(element, "x", context.UserWidth) + NumberAttr(element, "dx", context.UserWidth);
+        var y = NumberAttr(element, "y", context.UserHeight) + NumberAttr(element, "dy", context.UserHeight);
         var group = new DrawingGroup();
         var firstRun = true;
         AppendTextRuns(element, state, context, depth, ref x, ref y, group, ref firstRun);
@@ -1829,18 +1895,18 @@ public static class SvgRenderer
                     continue;
                 }
 
-                if (child.Attribute("x") is { } xAttribute && ParseNumberList(xAttribute.Value) is { Count: > 0 } xValues)
+                if (child.Attribute("x") is not null)
                 {
-                    x = xValues[0];
+                    x = NumberAttr(child, "x", context.UserWidth);
                 }
 
-                if (child.Attribute("y") is { } yAttribute && ParseNumberList(yAttribute.Value) is { Count: > 0 } yValues)
+                if (child.Attribute("y") is not null)
                 {
-                    y = yValues[0];
+                    y = NumberAttr(child, "y", context.UserHeight);
                 }
 
-                x += NumberAttr(child, "dx");
-                y += NumberAttr(child, "dy");
+                x += NumberAttr(child, "dx", context.UserWidth);
+                y += NumberAttr(child, "dy", context.UserHeight);
                 AppendTextRuns(child, childState, context, depth + 1, ref x, ref y, group, ref firstRun);
             }
         }
@@ -2464,7 +2530,7 @@ public static class SvgRenderer
         }
     }
 
-    private static double NumberAttr(XElement element, string name, double fallback = 0)
+    private static double NumberAttr(XElement element, string name, double percentReference = 0, double fallback = 0)
     {
         var text = Attr(element, name);
         if (string.IsNullOrWhiteSpace(text))
@@ -2473,7 +2539,18 @@ public static class SvgRenderer
         }
 
         var trimmed = text.Trim();
-        if (!trimmed.EndsWith('%') && TryLength(trimmed, 0, 16, out var length) && !trimmed.Contains(' ') && !trimmed.Contains(','))
+        if (trimmed.EndsWith('%'))
+        {
+            if (percentReference <= 0)
+            {
+                return fallback;
+            }
+
+            var percentNumbers = ParseNumberList(trimmed);
+            return percentNumbers.Count > 0 ? percentNumbers[0] * percentReference / 100.0 : fallback;
+        }
+
+        if (TryLength(trimmed, 0, 16, out var length) && !trimmed.Contains(' ') && !trimmed.Contains(','))
         {
             return length;
         }
@@ -2510,9 +2587,14 @@ public static class SvgRenderer
     {
         public double Width = 300;
         public double Height = 150;
+        public double UserWidth = 300;
+        public double UserHeight = 150;
         public readonly Dictionary<string, XElement> Ids = new(StringComparer.Ordinal);
         public readonly List<CssRule> Rules = new();
         public int ElementCount;
+
+        /// <summary>Length that SVG uses for percentages of circles, radii and stroke widths.</summary>
+        public double Diagonal => Math.Sqrt((UserWidth * UserWidth + UserHeight * UserHeight) / 2.0);
     }
 
     private sealed class CssRule

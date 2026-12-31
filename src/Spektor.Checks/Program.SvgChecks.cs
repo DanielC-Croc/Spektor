@@ -184,6 +184,55 @@ internal static partial class Program
         var textPixels = RenderSvg(text, 140, 40);
         Check(textPixels.Where((_, index) => index % 4 == 3).Any(alpha => alpha > 0), "text draws visible pixels");
 
+        // 8-digit and 4-digit hex colors use CSS byte order (#RRGGBBAA / #RGBA). RenderTargetBitmap stores
+        // premultiplied colors, so the color channels are scaled by alpha.
+        var hexAlpha = SvgRenderer.Parse("<svg width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\" fill=\"#ff000080\"/></svg>");
+        var hexAlphaPixels = RenderSvg(hexAlpha, 10, 10);
+        Check(SvgPixelIsClose(hexAlphaPixels, 10, 5, 5, 128, 0, 0, 128, 2), "8-digit hex is red with half alpha: " + SvgPixelText(hexAlphaPixels, 10, 5, 5));
+        var shortHex = SvgRenderer.Parse("<svg width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\" fill=\"#0f08\"/></svg>");
+        var shortHexPixels = RenderSvg(shortHex, 10, 10);
+        Check(SvgPixelIsClose(shortHexPixels, 10, 5, 5, 0, 136, 0, 136, 2), "4-digit hex is green with 53% alpha: " + SvgPixelText(shortHexPixels, 10, 5, 5));
+
+        // Percentages resolve against the SVG user viewport (the viewBox size), not the pixel size.
+        var percent = SvgRenderer.Parse(
+            "<svg width=\"100\" height=\"50\" viewBox=\"0 0 10 5\">" +
+            "<rect width=\"100%\" height=\"100%\" fill=\"#00ffff\"/>" +
+            "<rect x=\"50%\" y=\"50%\" width=\"50%\" height=\"50%\" fill=\"#ff00ff\"/></svg>");
+        var percentPixels = RenderSvg(percent, 100, 50);
+        Check(SvgPixelIs(percentPixels, 100, 5, 5, 0, 255, 255, 255), "100% rect fills the viewport: " + SvgPixelText(percentPixels, 100, 5, 5));
+        Check(SvgPixelIs(percentPixels, 100, 75, 37, 255, 0, 255, 255), "50% x/y/width/height rect lands in the bottom right quarter: " + SvgPixelText(percentPixels, 100, 75, 37));
+        Check(SvgPixelIs(percentPixels, 100, 20, 40, 0, 255, 255, 255), "the bottom left quarter stays cyan");
+
+        var userGradient = SvgRenderer.Parse(
+            "<svg width=\"200\" height=\"20\" viewBox=\"0 0 100 10\"><defs>" +
+            "<linearGradient id=\"ug\" gradientUnits=\"userSpaceOnUse\" x1=\"0%\" y1=\"0\" x2=\"100%\" y2=\"0\">" +
+            "<stop offset=\"0\" stop-color=\"#ff0000\"/><stop offset=\"1\" stop-color=\"#0000ff\"/></linearGradient>" +
+            "</defs><rect width=\"100\" height=\"10\" fill=\"url(#ug)\"/></svg>");
+        var userGradientPixels = RenderSvg(userGradient, 200, 20);
+        Check(SvgPixelIsClose(userGradientPixels, 200, 2, 10, 255, 0, 0, 255, 14), "userSpaceOnUse gradient 0% starts red: " + SvgPixelText(userGradientPixels, 200, 2, 10));
+        Check(SvgPixelIsClose(userGradientPixels, 200, 197, 10, 0, 0, 255, 255, 14), "userSpaceOnUse gradient 100% ends blue in user units: " + SvgPixelText(userGradientPixels, 200, 197, 10));
+
+        // symbol with a viewBox placed through use with width/height.
+        var symbol = SvgRenderer.Parse(
+            "<svg width=\"40\" height=\"40\" viewBox=\"0 0 40 40\"><defs>" +
+            "<symbol id=\"s\" viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\" fill=\"#00ffff\"/></symbol>" +
+            "</defs><use href=\"#s\" x=\"10\" y=\"10\" width=\"20\" height=\"20\"/></svg>");
+        var symbolPixels = RenderSvg(symbol, 40, 40);
+        Check(SvgPixelIs(symbolPixels, 40, 20, 20, 0, 255, 255, 255), "symbol viewBox maps into the use width/height: " + SvgPixelText(symbolPixels, 40, 20, 20));
+        Check(SvgPixelIs(symbolPixels, 40, 11, 11, 0, 255, 255, 255), "symbol starts at the use x/y");
+        Check(SvgPixelAlpha(symbolPixels, 40, 5, 5) == 0 && SvgPixelAlpha(symbolPixels, 40, 31, 31) == 0, "symbol stays inside the use box");
+
+        // Skipped SVG parts are reported so the viewer can show a note.
+        var withSkipped = SvgRenderer.Parse(
+            "<svg width=\"10\" height=\"10\"><defs><filter id=\"f\"><feGaussianBlur stdDeviation=\"2\"/></filter>" +
+            "<mask id=\"m\"><rect width=\"10\" height=\"10\" fill=\"#ffffff\"/></mask></defs>" +
+            "<rect width=\"10\" height=\"10\" fill=\"#00ff00\"/></svg>");
+        Check(withSkipped.SkippedParts.Contains("filters") && withSkipped.SkippedParts.Contains("masks"),
+            "skipped parts list filters and masks: " + string.Join(", ", withSkipped.SkippedParts));
+        Check(simple.SkippedParts.Count == 0, "a plain SVG has no skipped parts");
+        var externalImage = SvgRenderer.Parse("<svg width=\"10\" height=\"10\"><image href=\"photo.png\" width=\"10\" height=\"10\"/></svg>");
+        Check(externalImage.SkippedParts.Contains("external images"), "external image references are reported");
+
         // Invalid input fails with a normal exception type that the viewer shows in its error panel.
         var xmlError = false;
         try
@@ -237,6 +286,12 @@ internal static partial class Program
         Check(snapshot.Info.Any(tag => tag.Key == "ViewBox" && tag.Value == "0 0 12 6"), "SVG viewBox row");
         Check(snapshot.ExtraTags.Any(tag => tag.Key == "Title" && tag.Value == "Logo"), "SVG title row");
         Check(snapshot.ExtraTags.Any(tag => tag.Key == "Description" && tag.Value == "Test mark"), "SVG description row");
+
+        var viewBoxPath = Path.Combine(dir.Path, "icon.svg");
+        File.WriteAllText(viewBoxPath, "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"#123456\"/></svg>");
+        var viewBoxSnapshot = MediaMetadataService.Read(viewBoxPath, new AppSettings());
+        Check(viewBoxSnapshot.Info.Any(tag => tag.Key == "Dimensions" && tag.Value == "24 x 24 (from viewBox)"),
+            "viewBox-only SVG details show sizes from the viewBox");
 
         var brokenPath2 = Path.Combine(dir.Path, "broken.svg");
         File.WriteAllText(brokenPath2, "<svg><rect");

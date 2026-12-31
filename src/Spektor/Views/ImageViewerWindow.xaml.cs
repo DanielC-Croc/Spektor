@@ -56,7 +56,7 @@ public partial class ImageViewerWindow : Window
 
     private double ImageHeight => _svg?.Height ?? _bitmap?.PixelHeight ?? 0;
 
-    private double MaxZoomForImage => _svg is not null ? VectorMaxZoom : MaxZoom;
+    private double MaxZoomForImage => _svg is not null ? Math.Max(VectorMaxZoom, ComputeFitZoom()) : MaxZoom;
 
     public ImageViewerWindow(IEnumerable<string> files)
     {
@@ -269,6 +269,10 @@ public partial class ImageViewerWindow : Window
         UpdateNavigationState();
         UpdateZoomUi();
         UpdateQueueSelection();
+        if (_svg is { SkippedParts.Count: > 0 })
+        {
+            ShowStatus("This SVG uses parts that are not shown: " + string.Join(", ", _svg.SkippedParts) + ".");
+        }
     }
 
     private void ShowEmptyState()
@@ -537,7 +541,7 @@ public partial class ImageViewerWindow : Window
 
     private double ComputeFitZoom() => !HasImage
         ? 1.0
-        : ImageZoomMath.FitZoom(Viewport.ActualWidth, Viewport.ActualHeight, ImageWidth, ImageHeight, FitMargin);
+        : ImageZoomMath.FitZoom(Viewport.ActualWidth, Viewport.ActualHeight, ImageWidth, ImageHeight, FitMargin, allowUpscale: _svg is not null);
 
     private double MinZoom() => !HasImage ? 0.05 : ImageZoomMath.MinZoom(ComputeFitZoom());
 

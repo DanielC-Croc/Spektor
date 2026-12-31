@@ -421,6 +421,20 @@ public static class MediaMetadataService
                 var heightText = string.IsNullOrEmpty(height) ? "auto" : height;
                 snapshot.Info.Add(new MetadataTag { Key = "Dimensions", Value = $"{widthText} x {heightText}" });
             }
+            else if (!string.IsNullOrEmpty(viewBox))
+            {
+                var parts = viewBox.Split(new[] { ' ', ',', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length >= 4 &&
+                    double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var boxWidth) &&
+                    double.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out var boxHeight))
+                {
+                    snapshot.Info.Add(new MetadataTag
+                    {
+                        Key = "Dimensions",
+                        Value = string.Create(CultureInfo.InvariantCulture, $"{boxWidth:0.##} x {boxHeight:0.##} (from viewBox)")
+                    });
+                }
+            }
 
             if (!string.IsNullOrEmpty(viewBox))
             {

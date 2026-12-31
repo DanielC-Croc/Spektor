@@ -221,7 +221,8 @@ internal static partial class Program
     {
         var fit = ImageZoomMath.FitZoom(1178, 686, 1600, 900, 24);
         Check(Math.Abs(fit - 1154.0 / 1600.0) < 0.0005, "fit zooms a large image to the viewport with a margin: " + fit);
-        Equal(1.0, ImageZoomMath.FitZoom(1178, 686, 400, 300, 24), "fit does not upscale a small image");
+        Equal(1.0, ImageZoomMath.FitZoom(1178, 686, 400, 300, 24), "fit does not upscale a small raster image");
+        Equal(26.0, ImageZoomMath.FitZoom(1024, 648, 24, 24, 24, allowUpscale: true), "vector fit upscales a small SVG to the window height");
         Equal(1.0, ImageZoomMath.FitZoom(0, 0, 1600, 900, 24), "fit falls back to 100% before layout");
         Check(Math.Abs(ImageZoomMath.FitZoom(686, 1178, 1200, 1600, 24) - 662.0 / 1200.0) < 0.0001, "fit uses the tighter axis for portrait images");
         Equal(0.25, ImageZoomMath.MinZoom(1.0), "min zoom is a quarter of a 100% fit");

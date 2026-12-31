@@ -39,7 +39,8 @@ playback controls; it has viewing tools, a Details metadata window and an image 
   right-click entry. Starting with images only opens the viewer without the player window.
 - Supported: PNG, JPEG/JFIF, BMP, GIF (first frame), TIFF, ICO, WebP and SVG. WebP needs a Windows WebP codec;
   the viewer shows a clear message when this PC cannot decode it. SVG files are drawn by the built-in vector
-  reader, so they stay sharp at every zoom level and zoom up to 32x.
+  reader, so they stay sharp at every zoom level and zoom up to 32x. Fit scales a small SVG up to the
+  window size; raster images stay at 100% in Fit.
 - Images go into a queue (toggle **Queue** in the top bar). **Previous** and **Next**, or the `Left` and
   `Right` keys, scroll through the queue; `Home` / `End` jump to the first or last image, and `Delete`
   removes the current image.
@@ -901,7 +902,8 @@ The log line names each tool it updated.
   PNG, JPEG, BMP, GIF (first frame), TIFF, ICO and WebP when a WebP codec is installed. SVG files are drawn by
   the built-in SVG reader: shapes, paths, groups, transforms, fills, strokes, gradients, clip paths, `use`,
   CSS style rules and simple text are supported; filters, masks, patterns, markers, animations, scripts and
-  external images are skipped. SVG files cannot be edited and their metadata is read-only.
+  external images are skipped (the viewer shows a short note naming them when a file uses them). SVG files
+  cannot be edited and their metadata is read-only.
 - The setup install keeps `mpv.exe` and `yt-dlp.exe` up to date when automatic updates are on; portable and zip
   copies do not update the tools. The release packages include a copy of both. If a streaming site stops
   working, put newer builds of `mpv.exe` and `yt-dlp.exe` in the `bin` folder next to `Spektor.exe`.
