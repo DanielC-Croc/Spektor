@@ -50,4 +50,21 @@ public static class ImageZoomMath
         var newPanY = cursorY - imageY * newZoom - (viewHeight - imageHeight * newZoom) / 2;
         return (newZoom, newPanX, newPanY);
     }
+
+    /// <summary>
+    /// Scrollbar value (0 = start of the image, 2 * maxPan = end) for a pan offset. MaxPan is half of
+    /// the image size that sticks out of the viewport. Returns 0 when the image fits in the viewport.
+    /// </summary>
+    public static double ScrollFromPan(double maxPan, double pan)
+    {
+        var limit = Math.Max(0, maxPan);
+        return Math.Clamp(limit - pan, 0, limit * 2);
+    }
+
+    /// <summary>Pan offset for a scrollbar value. Inverse of ScrollFromPan.</summary>
+    public static double PanFromScroll(double maxPan, double scroll)
+    {
+        var limit = Math.Max(0, maxPan);
+        return limit - Math.Clamp(scroll, 0, limit * 2);
+    }
 }

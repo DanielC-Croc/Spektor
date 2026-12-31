@@ -7,7 +7,7 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1 -NsisDir C:\tools\nsis-3.10
 param(
-    [string]$Version = "1.1.5",
+    [string]$Version = "1.2.0",
     [string]$NsisDir = ""
 )
 

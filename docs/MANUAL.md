@@ -1,6 +1,6 @@
 # Spektor Manual
 
-Full manual for Spektor 1.1.5. See the [README](../README.md) for download, quick start and the feature list.
+Full manual for Spektor 1.2.0. See the [README](../README.md) for download, quick start and the feature list.
 
 ## Using Spektor
 
@@ -37,20 +37,24 @@ playback controls; it has viewing tools, a Details metadata window and an image 
 - Open images with the player's **Open** picker or the viewer's **Open** button (`Ctrl+O`), drag files or
   folders onto either window, start Spektor with image files (`Spektor.exe photo.jpg`), or use the Explorer
   right-click entry. Starting with images only opens the viewer without the player window.
-- Supported: PNG, JPEG/JFIF, BMP, GIF (first frame), TIFF, ICO and WebP. WebP needs a Windows WebP codec; the
-  viewer shows a clear message when this PC cannot decode it.
+- Supported: PNG, JPEG/JFIF, BMP, GIF (first frame), TIFF, ICO, WebP and SVG. WebP needs a Windows WebP codec;
+  the viewer shows a clear message when this PC cannot decode it. SVG files are drawn by the built-in vector
+  reader, so they stay sharp at every zoom level and zoom up to 32x.
 - Images go into a queue (toggle **Queue** in the top bar). **Previous** and **Next**, or the `Left` and
   `Right` keys, scroll through the queue; `Home` / `End` jump to the first or last image, and `Delete`
   removes the current image.
-- The mouse wheel zooms around the pointer; drag to pan a zoomed image; double-click toggles Fit and 1:1;
-  `+` / `−` zoom, `0` fits, `1` shows 100%. `F11` toggles fullscreen and `Esc` leaves it.
+- The mouse wheel zooms around the pointer. Drag the image, or use the scrollbars that appear on the
+  sides of a zoomed image, to scroll around it. Double-click toggles Fit and 1:1; `+` / `−` zoom, `0` fits,
+  `1` shows 100%. `F11` toggles fullscreen and `Esc` leaves it.
 - A folder opens in the viewer only when it holds images and no video or audio files (natural order).
   Folders with media, video and audio files, links and playlists stay with the player. When one picker
   choice or drop has both, videos play in the player and images open in the viewer.
 - **Details** in the viewer's top bar opens the metadata window for the current image: read tags and file
-  info, edit values, add or remove tag rows and save. PNG, JPEG and TIFF are writable; BMP, GIF, ICO and
-  WebP show their metadata read-only. After saving, the image reloads from disk.
-- **Edit** in the viewer's top bar opens the [image editor](#image-editor) for the current image.
+  info, edit values, add or remove tag rows and save. PNG, JPEG and TIFF are writable; BMP, GIF, ICO, WebP
+  and SVG show their metadata read-only. For an SVG the Details window shows its size, viewBox, element count,
+  title and description. After saving, the image reloads from disk.
+- **Edit** in the viewer's top bar opens the [image editor](#image-editor) for the current image. SVG images
+  are view-only: **Edit** is disabled for them.
 - Image links are not opened; the viewer is for local files and folders only.
 
 ### Image editor
@@ -894,8 +898,13 @@ The log line names each tool it updated.
 
 - Non-DRM video only. DRM-protected streams show a clear error instead of playing.
 - The image viewer shows local files and folders only (no image links). It decodes with Windows WPF codecs:
-  PNG, JPEG, BMP, GIF (first frame), TIFF, ICO and WebP when a WebP codec is installed.
-- Spektor does not download or update `mpv.exe` / `yt-dlp.exe`. The release packages include a copy of both. If a streaming site stops working, put newer builds of `mpv.exe` and `yt-dlp.exe` in the `bin` folder next to `Spektor.exe`.
+  PNG, JPEG, BMP, GIF (first frame), TIFF, ICO and WebP when a WebP codec is installed. SVG files are drawn by
+  the built-in SVG reader: shapes, paths, groups, transforms, fills, strokes, gradients, clip paths, `use`,
+  CSS style rules and simple text are supported; filters, masks, patterns, markers, animations, scripts and
+  external images are skipped. SVG files cannot be edited and their metadata is read-only.
+- The setup install keeps `mpv.exe` and `yt-dlp.exe` up to date when automatic updates are on; portable and zip
+  copies do not update the tools. The release packages include a copy of both. If a streaming site stops
+  working, put newer builds of `mpv.exe` and `yt-dlp.exe` in the `bin` folder next to `Spektor.exe`.
 - Pipe fallback is a linear stdin stream: seeking is limited to what mpv has buffered, and external subtitle
   or audio add-ons may not work on some streams. Use standard mode when seeking matters.
 - OpenSubtitles search needs your own API key from opensubtitles.com/consumers. Quota and sign-in rules are

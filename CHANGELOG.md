@@ -3,6 +3,18 @@
 All notable changes to Spektor are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-31
+
+### **Highlights**
+
+·	**SVG viewing.** The image viewer now opens SVG files. Spektor draws SVG images from their vector shapes, so they stay sharp at every zoom level. It reads shapes, paths (lines, curves and arcs), groups, transforms, fills, strokes, gradients, clip paths, `use`, CSS style rules and simple text. Filters, masks, patterns, markers, animations, scripts and external images are skipped, and no external file or network resource is loaded. SVG files open from the picker, drag and drop, folders, command-line paths and Explorer entries like other images. The Details window shows an SVG's size, viewBox, element count, title and description, read-only. **Edit** is disabled for SVG files.
+
+·	**Scroll around a zoomed image.** The image viewer now shows overlay scrollbars on the sides where a zoomed image is larger than the viewport. Scroll with the thumb or the track, drag the image, or zoom around the pointer with the mouse wheel. SVG images zoom up to 32x and stay sharp. The top bar shows the `SVG` label and the logical size for SVG files.
+
+### **Fixes**
+
+·	**Manual correction.** The Limitations section of the manual now matches the 1.1.5 tool updates: the setup install keeps `mpv.exe` and `yt-dlp.exe` up to date.
+
 ## [1.1.5] - 2026-12-29
 
 ### **Highlights**

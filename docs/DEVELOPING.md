@@ -70,7 +70,7 @@ dotnet publish src/Spektor/Spektor.csproj -c Release -r win-x64 --self-contained
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1
 # NSIS in a custom folder (the NSIS zip works without install; unzip it anywhere):
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1 -Version 1.1.5 -NsisDir C:\tools\nsis-3.10
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1 -Version 1.2.0 -NsisDir C:\tools\nsis-3.10
 ```
 
 The script finds `makensis.exe` in `-NsisDir`, then `NSIS_DIR`, `C:\Program Files (x86)\NSIS`,
@@ -79,9 +79,9 @@ The script finds `makensis.exe` in `-NsisDir`, then `NSIS_DIR`, `C:\Program File
 - `_setup.exe` installs for the current user only (`%LOCALAPPDATA%\Programs\Spektor`, no admin
   rights), adds Start Menu entries, an optional desktop shortcut, and an uninstaller in Windows
   Settings > Apps. Uninstall keeps `%LOCALAPPDATA%\Spektor` unless the user agrees to delete it.
-- `_portable.exe` is a single file. First run unpacks the app into a `Spektor-1.1.5` folder next to
+- `_portable.exe` is a single file. First run unpacks the app into a `Spektor-1.2.0` folder next to
   the exe and starts `Spektor.exe`; later runs start at once. If the exe folder is read-only, the app
-  unpacks to `%LOCALAPPDATA%\Programs\Spektor-1.1.5` instead.
+  unpacks to `%LOCALAPPDATA%\Programs\Spektor-1.2.0` instead.
 
 Do not commit the helper binaries. `bin\*.exe` is ignored because `mpv.exe` is about 160 MB and
 GitHub rejects files over 100 MB. Ship them in the release assets only.
@@ -112,7 +112,7 @@ When Spektor runs from the setup install and `autoUpdateEnabled` is on, it check
 used only when all of these are true:
 
 - It is not a draft or a prerelease.
-- Its tag parses as a version newer than the running app (`v1.1.5`).
+- Its tag parses as a version newer than the running app (`v1.2.0`).
 - It has an asset named `Spektor-<version>_setup.exe`.
 
 The newest matching release is downloaded to `%LOCALAPPDATA%\Spektor\updates`. On app close, a hidden
@@ -226,7 +226,8 @@ src/Spektor/
   Services/PlaybackStallWatch.cs Silent-stall watchdog for streaming links
   Services/MediaIntake.cs        Local files/folders, natural sort, and link classification for every entry point
   Services/ImageFiles.cs         Image viewer rules: supported image types and the file/folder split between viewer and player
-  Services/ImageZoomMath.cs      Image viewer zoom/pan math: fit scale, minimum zoom, zoom around a pointer (pure)
+  Services/ImageZoomMath.cs      Image viewer zoom/pan math: fit scale, minimum zoom, zoom around a pointer, scrollbar mapping (pure)
+  Services/SvgRenderer.cs        Built-in SVG reader: shapes, paths, transforms, styles, gradients, clip paths, text, DrawingImage output
   Services/ImageEditModels.cs    Image editor state, annotations, watermark, presets, formats and crop/resize math (pure)
   Services/ImageEditEngine.cs    Image editor render pipeline: crop, rotate, flip, resize, background, color, annotations, watermark, PNG/JPEG/WebP export
   Services/ImageEditProjectStore.cs  Saved image editor projects under %LOCALAPPDATA%\Spektor\image-projects
@@ -271,7 +272,7 @@ src/Spektor/
   Styles/Theme.xaml              Palette and typography tokens
   Styles/Controls.xaml           Buttons, toggles, sliders, text boxes, combos, scrollbars
   Views/SettingsWindow.xaml(.cs) Settings dialog (grouped category sidebar, active category tint, content in the same order)
-  Views/ImageViewerWindow.xaml(.cs) Image viewer window: queue, Previous/Next, wheel zoom, pan, fullscreen, Edit and Details
+  Views/ImageViewerWindow.xaml(.cs) Image viewer window: queue, Previous/Next, wheel zoom, drag pan, overlay scrollbars, fullscreen, SVG viewing, Edit and Details
   Views/ImageEditorWindow.xaml(.cs) Image editor window: tools, project save, export
   Views/ImageExportChoiceWindow.xaml(.cs) Export choice: Replace original or Save as a new copy
   Views/MediaDetailsWindow.xaml(.cs) Details metadata window (read, edit, add and remove tags)

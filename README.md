@@ -13,7 +13,7 @@ with `yt-dlp.exe`. There is no Electron, WebView2 or browser engine.
 - **Local playback**: open any file type mpv plays, drag in files or folders, and queue items in the Library window.
 - **Links**: paste a video page, direct stream or playlist link. Spektor resolves it with yt-dlp and plays it in mpv. Standard playback does not download a file.
 - **Editor Mode**: crops, clips, layered video/audio/text, live preview and ffmpeg clip export.
-- **Image viewer and editor**: zoom, pan, fullscreen and a queue; crop, rotate, flip, resize, color, annotations, watermark, saved projects and PNG/JPEG/WebP export.
+- **Image viewer and editor**: zoom, pan, scrollbars, SVG viewing, fullscreen and a queue; crop, rotate, flip, resize, color, annotations, watermark, saved projects and PNG/JPEG/WebP export.
 - **Export**: MP4, MKV, WebM and MOV with codec, resolution, frame rate and compression choices, presets and batch export. Needs `ffmpeg.exe`.
 - **Player tools**: resume and recent items, A-B loop, chapters, `.m3u` playlists, screenshots, hover frame previews, storyboard, mini-player, fullscreen, global media keys.
 - **Subtitles**: site subtitles, OpenSubtitles search (your own API key), and optional speech captions through whisper.cpp.
@@ -31,9 +31,9 @@ Get the latest release from the [Releases page](../../releases/latest).
 
 | File | Use |
 | --- | --- |
-| `Spektor-1.1.5_setup.exe` | Recommended. Installs for the current Windows user only. No admin rights needed. Adds Start Menu and desktop shortcuts. Updates itself when a new release is out, and keeps `mpv.exe` and `yt-dlp.exe` up to date. |
-| `Spektor-1.1.5_portable.exe` | Single file. First run unpacks the app into a `Spektor-1.1.5` folder next to the exe and starts it. No install and no registry entries. |
-| `Spektor-1.1.5-win-x64.zip` | Plain folder with `Spektor.exe` and `bin\`. Extract and run. |
+| `Spektor-1.2.0_setup.exe` | Recommended. Installs for the current Windows user only. No admin rights needed. Adds Start Menu and desktop shortcuts. Updates itself when a new release is out, and keeps `mpv.exe` and `yt-dlp.exe` up to date. |
+| `Spektor-1.2.0_portable.exe` | Single file. First run unpacks the app into a `Spektor-1.2.0` folder next to the exe and starts it. No install and no registry entries. |
+| `Spektor-1.2.0-win-x64.zip` | Plain folder with `Spektor.exe` and `bin\`. Extract and run. |
 
 All three include the .NET 8 runtime, `mpv.exe` v0.42.0-269-gafd386480 (shinchiro build, built 2026-12-10)
 and `yt-dlp.exe` 2026.12.12. Nothing else is needed for playback or links.

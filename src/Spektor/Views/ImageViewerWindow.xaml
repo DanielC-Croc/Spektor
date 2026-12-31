@@ -47,6 +47,87 @@
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Cursor" Value="Hand" />
         </Style>
+
+        <!-- Slim overlay scrollbars for a zoomed image. The viewport background shows through the track. -->
+        <Style x:Key="ViewerScrollPage" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="Transparent" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ViewerScrollThumb" TargetType="Thumb">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Border x:Name="Bd"
+                                Background="{StaticResource SlateBrightBrush}"
+                                CornerRadius="3" />
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AshBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SignalBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ViewerVerticalScrollBar" TargetType="ScrollBar">
+            <Setter Property="Width" Value="12" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="Transparent">
+                            <Track x:Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageUpCommand" Style="{StaticResource ViewerScrollPage}" />
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageDownCommand" Style="{StaticResource ViewerScrollPage}" />
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource ViewerScrollThumb}" Width="6" Margin="0,2" HorizontalAlignment="Center" />
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ViewerHorizontalScrollBar" TargetType="ScrollBar">
+            <Setter Property="Height" Value="12" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="Transparent">
+                            <Track x:Name="PART_Track" Orientation="Horizontal" IsDirectionReversed="False">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageLeftCommand" Style="{StaticResource ViewerScrollPage}" />
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageRightCommand" Style="{StaticResource ViewerScrollPage}" />
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource ViewerScrollThumb}" Height="6" Margin="2,0" VerticalAlignment="Center" />
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Border x:Name="WindowFrame"
@@ -202,7 +283,8 @@
                 </Grid>
             </Border>
 
-            <!-- Image viewport: wheel zooms around the pointer, drag pans when zoomed in, double-click toggles fit / 1:1 -->
+            <!-- Image viewport: wheel zooms around the pointer, drag pans when zoomed in, the overlay
+                 scrollbars scroll a zoomed image, double-click toggles fit / 1:1 -->
             <Grid x:Name="Viewport"
                   Grid.Row="1"
                   Grid.Column="0"
@@ -232,6 +314,26 @@
                     </Image>
                 </Canvas>
 
+                <!-- Overlay scrollbars: shown only on the sides where the zoomed image is larger than the viewport. -->
+                <ScrollBar x:Name="VerticalScrollBar"
+                           Orientation="Vertical"
+                           Style="{StaticResource ViewerVerticalScrollBar}"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Stretch"
+                           Margin="0,2,2,2"
+                           Visibility="Collapsed"
+                           AutomationProperties.Name="Scroll image vertically"
+                           ValueChanged="ViewerScrollBar_ValueChanged" />
+                <ScrollBar x:Name="HorizontalScrollBar"
+                           Orientation="Horizontal"
+                           Style="{StaticResource ViewerHorizontalScrollBar}"
+                           HorizontalAlignment="Stretch"
+                           VerticalAlignment="Bottom"
+                           Margin="2,0,2,2"
+                           Visibility="Collapsed"
+                           AutomationProperties.Name="Scroll image horizontally"
+                           ValueChanged="ViewerScrollBar_ValueChanged" />
+
                 <!-- Empty queue -->
                 <Border x:Name="EmptyPanel"
                         Visibility="Collapsed"
@@ -257,7 +359,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Image that could not be decoded (for example an unsupported WebP on this PC) -->
+                <!-- Image that could not be decoded (for example an unsupported WebP on this PC or a broken SVG) -->
                 <Border x:Name="ErrorPanel"
                         Visibility="Collapsed"
                         Background="#F208090B">

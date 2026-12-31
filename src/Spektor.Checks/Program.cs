@@ -21,6 +21,7 @@ internal static partial class Program
             ("MediaIntake: files, folders, natural sort, errors", MediaIntakeChecks),
             ("ImageFiles: extensions, queue split, image folders, natural order", ImageFilesChecks),
             ("ImageZoomMath: fit, minimum zoom, zoom around the pointer", ImageZoomChecks),
+            ("SVG: path data, viewBox, transforms, styles, gradients, clip paths, text, render, details", SvgChecks),
             ("BinaryLocator: explicit, bin and PATH paths", BinaryLocatorChecks),
             ("PlaybackSession: local queue, state, commands", SessionQueueAndCommandsChecks),
             ("PlaybackSession: queue advance, stop, errors, reset", SessionErrorsAndResetChecks),
@@ -152,6 +153,7 @@ internal static partial class Program
         Check(ImageFiles.IsSupportedImage("C:/pics/holiday.jpeg"), "JPEG is an image");
         Check(ImageFiles.IsSupportedImage("C:/pics/scan.webp"), "WebP is routed to the image viewer");
         Check(ImageFiles.IsSupportedImage("C:/pics/anim.gif") && ImageFiles.IsSupportedImage("C:/pics/icon.ico"), "GIF and ICO are images");
+        Check(ImageFiles.IsSupportedImage("C:/pics/logo.svg") && ImageFiles.IsSupportedImage("C:/pics/LOGO.SVG"), "SVG is an image");
         Check(!ImageFiles.IsSupportedImage("C:/videos/movie.mp4"), "MP4 is not an image");
         Check(!ImageFiles.IsSupportedImage("C:/pics/notes.txt"), "text is not an image");
         Check(!ImageFiles.IsSupportedImage(null) && !ImageFiles.IsSupportedImage(""), "empty path is not an image");
@@ -234,6 +236,16 @@ internal static partial class Program
         Check(Math.Abs(600 * result.Zoom + translateX - 400) < 1e-9 && Math.Abs(400 * result.Zoom + translateY - 300) < 1e-9, "anchored image point maps back to the pointer");
         Equal((16.0, 0.0, 0.0), ImageZoomMath.ZoomAround(1000, 800, 1600, 1200, 16, 0, 0, 400, 300, 1.15, 0.1, 16), "zoom around stops at the maximum zoom");
         Equal((0.5, 10.0, 20.0), ImageZoomMath.ZoomAround(0, 0, 1600, 1200, 0.5, 10, 20, 400, 300, 1.15, 0.1, 16), "zoom around does nothing without a viewport");
+
+        // Scrollbar mapping: value 0 is the top/left edge of the image, 2 * maxPan is the bottom/right edge.
+        Equal(0.0, ImageZoomMath.ScrollFromPan(50, 50), "scroll from pan at the start edge");
+        Equal(50.0, ImageZoomMath.ScrollFromPan(50, 0), "scroll from pan at the center");
+        Equal(100.0, ImageZoomMath.ScrollFromPan(50, -50), "scroll from pan at the end edge");
+        Equal(0.0, ImageZoomMath.ScrollFromPan(0, 0), "no scroll range when the image fits");
+        Equal(50.0, ImageZoomMath.PanFromScroll(50, 0), "pan from scroll at the start edge");
+        Equal(-50.0, ImageZoomMath.PanFromScroll(50, 100), "pan from scroll at the end edge");
+        Equal(-17.5, ImageZoomMath.PanFromScroll(50, ImageZoomMath.ScrollFromPan(50, -17.5)), "scroll and pan round trip");
+        Equal(0.0, ImageZoomMath.PanFromScroll(0, 99), "out-of-range scroll is clamped when the image fits");
         return Task.CompletedTask;
     }
 

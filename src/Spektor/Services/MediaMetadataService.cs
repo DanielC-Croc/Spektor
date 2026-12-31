@@ -5,6 +5,8 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using System.Windows.Media.Imaging;
+using System.Xml;
+using System.Xml.Linq;
 using Spektor.Models;
 
 namespace Spektor.Services;
@@ -63,7 +65,7 @@ public static class MediaMetadataService
 {
     private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".png", ".jpg", ".jpeg", ".jpe", ".jfif", ".tif", ".tiff", ".bmp", ".gif", ".ico", ".webp"
+        ".png", ".jpg", ".jpeg", ".jpe", ".jfif", ".tif", ".tiff", ".bmp", ".gif", ".ico", ".webp", ".svg"
     };
 
     private static readonly string[] ImageFieldOrder =
@@ -254,6 +256,12 @@ public static class MediaMetadataService
                 snapshot.FormatLabel = "WebP image";
                 break;
 
+            case ".svg":
+                snapshot.FormatLabel = "SVG vector image";
+                snapshot.WriteHint = "SVG files are read-only here. Spektor does not change SVG files.";
+                ReadSvgInfo(path, snapshot);
+                return;
+
             default:
                 snapshot.FormatLabel = "Image";
                 break;
@@ -381,6 +389,62 @@ public static class MediaMetadataService
         catch (Exception ex) when (ex is NotSupportedException or ArgumentException or InvalidOperationException or IOException or FormatException)
         {
             return "";
+        }
+    }
+
+    private static void ReadSvgInfo(string path, MediaMetadataSnapshot snapshot)
+    {
+        try
+        {
+            var settings = new XmlReaderSettings
+            {
+                DtdProcessing = DtdProcessing.Ignore,
+                XmlResolver = null,
+                MaxCharactersInDocument = 64L * 1024 * 1024
+            };
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = XmlReader.Create(stream, settings);
+            var document = XDocument.Load(reader, LoadOptions.None);
+            var root = document.Root;
+            if (root is null || root.Name.LocalName != "svg")
+            {
+                snapshot.Info.Add(new MetadataTag { Key = "SVG", Value = "The file has no SVG root element." });
+                return;
+            }
+
+            var width = root.Attribute("width")?.Value?.Trim();
+            var height = root.Attribute("height")?.Value?.Trim();
+            var viewBox = root.Attribute("viewBox")?.Value?.Trim();
+            if (!string.IsNullOrEmpty(width) || !string.IsNullOrEmpty(height))
+            {
+                var widthText = string.IsNullOrEmpty(width) ? "auto" : width;
+                var heightText = string.IsNullOrEmpty(height) ? "auto" : height;
+                snapshot.Info.Add(new MetadataTag { Key = "Dimensions", Value = $"{widthText} x {heightText}" });
+            }
+
+            if (!string.IsNullOrEmpty(viewBox))
+            {
+                snapshot.Info.Add(new MetadataTag { Key = "ViewBox", Value = viewBox });
+            }
+
+            var elementCount = document.Descendants().Count();
+            snapshot.Info.Add(new MetadataTag { Key = "Elements", Value = elementCount.ToString(CultureInfo.InvariantCulture) });
+
+            var title = document.Descendants().FirstOrDefault(element => element.Name.LocalName == "title")?.Value?.Trim();
+            if (!string.IsNullOrWhiteSpace(title))
+            {
+                snapshot.ExtraTags.Add(new MetadataTag { Key = "Title", Value = title });
+            }
+
+            var description = document.Descendants().FirstOrDefault(element => element.Name.LocalName == "desc")?.Value?.Trim();
+            if (!string.IsNullOrWhiteSpace(description))
+            {
+                snapshot.ExtraTags.Add(new MetadataTag { Key = "Description", Value = description });
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or XmlException or InvalidOperationException or ArgumentException)
+        {
+            snapshot.Info.Add(new MetadataTag { Key = "SVG", Value = "The SVG file could not be read: " + ex.Message });
         }
     }
 

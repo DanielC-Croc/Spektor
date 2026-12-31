@@ -9,6 +9,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using System.Xml;
 using Microsoft.Win32;
 using Spektor.Models;
 using Spektor.Services;
@@ -16,19 +17,23 @@ using Spektor.Services;
 namespace Spektor.Views;
 
 /// <summary>
-/// Simple image viewer window with a queue. There is no editor and no playback surface:
-/// Previous and Next (and the Left and Right keys) scroll through the queue, the mouse wheel
-/// zooms around the pointer, dragging pans a zoomed image, and double-click toggles Fit / 1:1.
+/// Image viewer window with a queue. There is no editor and no playback surface: Previous and Next
+/// (and the Left and Right keys) scroll through the queue, the mouse wheel zooms around the pointer,
+/// dragging or the overlay scrollbars move a zoomed image, and double-click toggles Fit / 1:1.
+/// Raster formats decode with Windows imaging; SVG files are drawn as vector shapes so zoom stays sharp.
 /// </summary>
 public partial class ImageViewerWindow : Window
 {
     private const double MaxZoom = 16.0;
+    private const double VectorMaxZoom = 32.0;
     private const double ZoomStep = 1.15;
     private const double FitMargin = 24.0;
 
     private readonly List<string> _files = new();
     private readonly DispatcherTimer _statusTimer = new();
     private BitmapSource? _bitmap;
+    private SvgImage? _svg;
+    private bool _syncingScrollBars;
     private int _index = -1;
     private double _zoom = 1.0;
     private double _panX;
@@ -44,6 +49,14 @@ public partial class ImageViewerWindow : Window
     private bool _queueWasVisibleBeforeFullscreen;
     private bool _suppressQueueToggle;
     private readonly AppSettings _settings;
+
+    private bool HasImage => _bitmap is not null || _svg is not null;
+
+    private double ImageWidth => _svg?.Width ?? _bitmap?.PixelWidth ?? 0;
+
+    private double ImageHeight => _svg?.Height ?? _bitmap?.PixelHeight ?? 0;
+
+    private double MaxZoomForImage => _svg is not null ? VectorMaxZoom : MaxZoom;
 
     public ImageViewerWindow(IEnumerable<string> files)
     {
@@ -108,6 +121,12 @@ public partial class ImageViewerWindow : Window
         if (!File.Exists(path))
         {
             ShowStatus("This file is no longer on disk.");
+            return;
+        }
+
+        if (ImageFiles.IsSvg(path))
+        {
+            ShowStatus("SVG images can be viewed only; editing SVG files is not supported.");
             return;
         }
 
@@ -184,7 +203,7 @@ public partial class ImageViewerWindow : Window
 
         if (added.Count == 0 && skippedCount > 0)
         {
-            ShowStatus("Only image files can be shown here: PNG, JPEG, GIF, BMP, TIFF, ICO and WebP.");
+            ShowStatus("Only image files can be shown here: PNG, JPEG, GIF, BMP, TIFF, ICO, WebP and SVG.");
         }
 
         return added.Count;
@@ -209,11 +228,25 @@ public partial class ImageViewerWindow : Window
 
         try
         {
-            var bitmap = LoadBitmap(path);
-            _bitmap = bitmap;
-            ViewImage.Source = bitmap;
-            ViewImage.Width = bitmap.PixelWidth;
-            ViewImage.Height = bitmap.PixelHeight;
+            if (ImageFiles.IsSvg(path))
+            {
+                var svg = SvgRenderer.Load(path);
+                _bitmap = null;
+                _svg = svg;
+                ViewImage.Source = svg.Source;
+                ViewImage.Width = svg.Width;
+                ViewImage.Height = svg.Height;
+            }
+            else
+            {
+                var bitmap = LoadBitmap(path);
+                _bitmap = bitmap;
+                _svg = null;
+                ViewImage.Source = bitmap;
+                ViewImage.Width = bitmap.PixelWidth;
+                ViewImage.Height = bitmap.PixelHeight;
+            }
+
             ErrorPanel.Visibility = Visibility.Collapsed;
             _fitMode = true;
             _panX = 0;
@@ -224,7 +257,9 @@ public partial class ImageViewerWindow : Window
         catch (Exception ex) when (IsImageLoadError(ex))
         {
             _bitmap = null;
+            _svg = null;
             ViewImage.Source = null;
+            HideScrollBars();
             ErrorTitleText.Text = "This image could not be opened";
             ErrorDetailText.Text = DescribeLoadError(path, ex);
             ErrorPanel.Visibility = Visibility.Visible;
@@ -240,7 +275,9 @@ public partial class ImageViewerWindow : Window
     {
         _index = -1;
         _bitmap = null;
+        _svg = null;
         ViewImage.Source = null;
+        HideScrollBars();
         ErrorPanel.Visibility = Visibility.Collapsed;
         EmptyPanel.Visibility = Visibility.Visible;
         TopFileNameText.Text = "No image";
@@ -267,7 +304,7 @@ public partial class ImageViewerWindow : Window
 
     private static bool IsImageLoadError(Exception ex) =>
         ex is IOException or UnauthorizedAccessException or NotSupportedException or FileFormatException or FormatException
-            or ArgumentException or InvalidOperationException or OutOfMemoryException;
+            or ArgumentException or InvalidOperationException or OutOfMemoryException or XmlException or InvalidDataException;
 
     private static string DescribeLoadError(string path, Exception ex)
     {
@@ -283,6 +320,11 @@ public partial class ImageViewerWindow : Window
                    "Convert it to PNG or JPEG, or install the WebP Image Extensions from the Microsoft Store.";
         }
 
+        if (ImageFiles.IsSvg(path))
+        {
+            return $"{name} is not a valid SVG image, or it uses SVG parts that the viewer cannot read. {ex.Message}";
+        }
+
         return $"{name}: {ex.Message}";
     }
 
@@ -292,7 +334,7 @@ public partial class ImageViewerWindow : Window
         TopFileNameText.Text = name;
         TopFileNameText.ToolTip = path;
 
-        if (_bitmap is not null)
+        if (HasImage)
         {
             long length = 0;
             try
@@ -303,9 +345,10 @@ public partial class ImageViewerWindow : Window
             {
             }
 
-            var width = _bitmap.PixelWidth.ToString(CultureInfo.InvariantCulture);
-            var height = _bitmap.PixelHeight.ToString(CultureInfo.InvariantCulture);
-            TopFileMetaText.Text = $"{width} × {height}  ·  {FormatSize(length)}";
+            var width = ImageWidth.ToString("0.##", CultureInfo.InvariantCulture);
+            var height = ImageHeight.ToString("0.##", CultureInfo.InvariantCulture);
+            var kind = _svg is not null ? "  ·  SVG" : "";
+            TopFileMetaText.Text = $"{width} × {height}{kind}  ·  {FormatSize(length)}";
         }
         else
         {
@@ -341,8 +384,13 @@ public partial class ImageViewerWindow : Window
 
         if (EditButton is not null)
         {
-            EditButton.IsEnabled = _index >= 0;
+            var viewOnly = _index >= 0 && _index < _files.Count && ImageFiles.IsSvg(_files[_index]);
+            EditButton.IsEnabled = _index >= 0 && !viewOnly;
+            EditButton.ToolTip = viewOnly
+                ? "SVG images can be viewed only"
+                : "Edit this image: crop, rotate, color, annotate, watermark and export (local images)";
         }
+
         QueueCountText.Text = _files.Count switch
         {
             0 => "No images",
@@ -487,15 +535,15 @@ public partial class ImageViewerWindow : Window
     // Zoom and pan
     // =====================================================================
 
-    private double ComputeFitZoom() => _bitmap is null
+    private double ComputeFitZoom() => !HasImage
         ? 1.0
-        : ImageZoomMath.FitZoom(Viewport.ActualWidth, Viewport.ActualHeight, _bitmap.PixelWidth, _bitmap.PixelHeight, FitMargin);
+        : ImageZoomMath.FitZoom(Viewport.ActualWidth, Viewport.ActualHeight, ImageWidth, ImageHeight, FitMargin);
 
-    private double MinZoom() => _bitmap is null ? 0.05 : ImageZoomMath.MinZoom(ComputeFitZoom());
+    private double MinZoom() => !HasImage ? 0.05 : ImageZoomMath.MinZoom(ComputeFitZoom());
 
     private void UpdateImageTransform()
     {
-        if (_bitmap is null)
+        if (!HasImage)
         {
             return;
         }
@@ -507,8 +555,8 @@ public partial class ImageViewerWindow : Window
             return;
         }
 
-        var imageWidth = (double)_bitmap.PixelWidth;
-        var imageHeight = (double)_bitmap.PixelHeight;
+        var imageWidth = ImageWidth;
+        var imageHeight = ImageHeight;
         if (_fitMode)
         {
             _zoom = ComputeFitZoom();
@@ -516,7 +564,7 @@ public partial class ImageViewerWindow : Window
             _panY = 0;
         }
 
-        _zoom = Math.Clamp(_zoom, MinZoom(), MaxZoom);
+        _zoom = Math.Clamp(_zoom, MinZoom(), MaxZoomForImage);
         var scaledWidth = imageWidth * _zoom;
         var scaledHeight = imageHeight * _zoom;
         var maxPanX = Math.Max(0, (scaledWidth - viewWidth) / 2);
@@ -528,29 +576,110 @@ public partial class ImageViewerWindow : Window
         ImageScale.ScaleY = _zoom;
         ImageTranslate.X = (viewWidth - scaledWidth) / 2 + _panX;
         ImageTranslate.Y = (viewHeight - scaledHeight) / 2 + _panY;
+        UpdateScrollBars(viewWidth, viewHeight, scaledWidth, scaledHeight, maxPanX, maxPanY);
         UpdateZoomUi();
+    }
+
+    private void UpdateScrollBars(double viewWidth, double viewHeight, double scaledWidth, double scaledHeight, double maxPanX, double maxPanY)
+    {
+        var horizontalExtent = Math.Max(0, scaledWidth - viewWidth);
+        var verticalExtent = Math.Max(0, scaledHeight - viewHeight);
+        _syncingScrollBars = true;
+        try
+        {
+            SyncScrollBar(HorizontalScrollBar, horizontalExtent, viewWidth, ImageZoomMath.ScrollFromPan(maxPanX, _panX));
+            SyncScrollBar(VerticalScrollBar, verticalExtent, viewHeight, ImageZoomMath.ScrollFromPan(maxPanY, _panY));
+        }
+        finally
+        {
+            _syncingScrollBars = false;
+        }
+    }
+
+    private static void SyncScrollBar(ScrollBar bar, double extent, double viewLength, double value)
+    {
+        if (extent <= 0.5 || viewLength <= 0)
+        {
+            bar.Value = 0;
+            bar.Maximum = 0;
+            bar.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        bar.Minimum = 0;
+        bar.Maximum = extent;
+        bar.ViewportSize = viewLength;
+        bar.LargeChange = Math.Max(1, viewLength * 0.85);
+        bar.SmallChange = Math.Max(1, Math.Min(48, viewLength / 8));
+        bar.Value = Math.Clamp(value, 0, extent);
+        bar.Visibility = Visibility.Visible;
+    }
+
+    private void HideScrollBars()
+    {
+        _syncingScrollBars = true;
+        try
+        {
+            foreach (var bar in new[] { HorizontalScrollBar, VerticalScrollBar })
+            {
+                if (bar is null)
+                {
+                    continue;
+                }
+
+                bar.Value = 0;
+                bar.Maximum = 0;
+                bar.Visibility = Visibility.Collapsed;
+            }
+        }
+        finally
+        {
+            _syncingScrollBars = false;
+        }
+    }
+
+    private void ViewerScrollBar_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_syncingScrollBars || !HasImage || _fitMode)
+        {
+            return;
+        }
+
+        var viewWidth = Viewport.ActualWidth;
+        var viewHeight = Viewport.ActualHeight;
+        if (viewWidth <= 0 || viewHeight <= 0)
+        {
+            return;
+        }
+
+        var maxPanX = Math.Max(0, (ImageWidth * _zoom - viewWidth) / 2);
+        var maxPanY = Math.Max(0, (ImageHeight * _zoom - viewHeight) / 2);
+        _panX = ImageZoomMath.PanFromScroll(maxPanX, HorizontalScrollBar.Value);
+        _panY = ImageZoomMath.PanFromScroll(maxPanY, VerticalScrollBar.Value);
+        UpdateImageTransform();
     }
 
     private bool CanPan()
     {
-        if (_bitmap is null)
+        if (!HasImage)
         {
             return false;
         }
 
-        return _bitmap.PixelWidth * _zoom > Viewport.ActualWidth + 0.5 ||
-               _bitmap.PixelHeight * _zoom > Viewport.ActualHeight + 0.5;
+        return ImageWidth * _zoom > Viewport.ActualWidth + 0.5 ||
+               ImageHeight * _zoom > Viewport.ActualHeight + 0.5;
     }
 
     private void UpdateZoomUi()
     {
-        var hasImage = _bitmap is not null;
+        var hasImage = HasImage;
         ZoomOutButton.IsEnabled = hasImage;
         ZoomInButton.IsEnabled = hasImage;
         ZoomFitButton.IsEnabled = hasImage;
         ZoomActualButton.IsEnabled = hasImage;
         if (!hasImage)
         {
+            HideScrollBars();
             ZoomFitText.Text = "Fit";
             UpdatePanCursor();
             return;
@@ -576,7 +705,7 @@ public partial class ImageViewerWindow : Window
     /// <summary>Zooms by a factor while keeping the image point under the pointer in place.</summary>
     private void ZoomAt(Point cursor, double factor)
     {
-        if (_bitmap is null)
+        if (!HasImage)
         {
             return;
         }
@@ -599,8 +728,8 @@ public partial class ImageViewerWindow : Window
         var result = ImageZoomMath.ZoomAround(
             viewWidth,
             viewHeight,
-            _bitmap.PixelWidth,
-            _bitmap.PixelHeight,
+            ImageWidth,
+            ImageHeight,
             _zoom,
             _panX,
             _panY,
@@ -608,7 +737,7 @@ public partial class ImageViewerWindow : Window
             cursor.Y,
             factor,
             MinZoom(),
-            MaxZoom);
+            MaxZoomForImage);
         if (Math.Abs(result.Zoom - _zoom) < 1e-9)
         {
             return;
@@ -622,7 +751,7 @@ public partial class ImageViewerWindow : Window
 
     private void ZoomBy(double factor)
     {
-        if (_bitmap is null)
+        if (!HasImage)
         {
             return;
         }
@@ -632,7 +761,7 @@ public partial class ImageViewerWindow : Window
 
     private void FitToWindow()
     {
-        if (_bitmap is null)
+        if (!HasImage)
         {
             return;
         }
@@ -645,7 +774,7 @@ public partial class ImageViewerWindow : Window
 
     private void ActualSize()
     {
-        if (_bitmap is null)
+        if (!HasImage)
         {
             return;
         }
@@ -659,7 +788,7 @@ public partial class ImageViewerWindow : Window
 
     private void Viewport_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (_bitmap is not null)
+        if (HasImage)
         {
             UpdateImageTransform();
         }
@@ -668,7 +797,13 @@ public partial class ImageViewerWindow : Window
     private void Viewport_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         Focus();
-        if (_bitmap is null)
+        if (e.OriginalSource is DependencyObject source && IsInsideInteractiveControl(source, Viewport))
+        {
+            // Scrollbar clicks and drags scroll the image; they are not pan gestures.
+            return;
+        }
+
+        if (!HasImage)
         {
             return;
         }
@@ -737,7 +872,7 @@ public partial class ImageViewerWindow : Window
 
     private void Viewport_MouseWheel(object sender, MouseWheelEventArgs e)
     {
-        if (_bitmap is null)
+        if (!HasImage)
         {
             return;
         }
@@ -797,7 +932,7 @@ public partial class ImageViewerWindow : Window
         var added = AddFiles(dialog.FileNames);
         if (added == 0)
         {
-            ShowStatus("No new image files were added. This viewer shows PNG, JPEG, GIF, BMP, TIFF, ICO and WebP files.");
+            ShowStatus("No new image files were added. This viewer shows PNG, JPEG, GIF, BMP, TIFF, ICO, WebP and SVG files.");
         }
         else
         {
@@ -828,7 +963,7 @@ public partial class ImageViewerWindow : Window
                 var split = ImageFiles.SplitInputs(files);
                 if (split.ImageFiles.Count == 0)
                 {
-                    ShowStatus("No image files were found in the drop. This viewer shows PNG, JPEG, GIF, BMP, TIFF, ICO and WebP files.");
+                    ShowStatus("No image files were found in the drop. This viewer shows PNG, JPEG, GIF, BMP, TIFF, ICO, WebP and SVG files.");
                 }
             }
 
@@ -852,7 +987,7 @@ public partial class ImageViewerWindow : Window
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
-        if (_bitmap is not null)
+        if (HasImage)
         {
             UpdateImageTransform();
         }
@@ -866,7 +1001,9 @@ public partial class ImageViewerWindow : Window
     {
         _statusTimer.Stop();
         ViewImage.Source = null;
+        HideScrollBars();
         _bitmap = null;
+        _svg = null;
     }
 
     private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

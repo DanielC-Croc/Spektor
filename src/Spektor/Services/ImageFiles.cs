@@ -13,10 +13,10 @@ public static class ImageFiles
 {
     public static readonly string[] SupportedExtensions =
     {
-        ".png", ".jpg", ".jpeg", ".jfif", ".bmp", ".gif", ".tif", ".tiff", ".ico", ".webp"
+        ".png", ".jpg", ".jpeg", ".jfif", ".bmp", ".gif", ".tif", ".tiff", ".ico", ".webp", ".svg"
     };
 
-    public const string DialogPattern = "*.png;*.jpg;*.jpeg;*.jfif;*.bmp;*.gif;*.tif;*.tiff;*.ico;*.webp";
+    public const string DialogPattern = "*.png;*.jpg;*.jpeg;*.jfif;*.bmp;*.gif;*.tif;*.tiff;*.ico;*.webp;*.svg";
     public const string DialogFilter = "Image files|" + DialogPattern + "|All files (*.*)|*.*";
 
     public static bool IsSupportedImage(string? path)
@@ -29,6 +29,10 @@ public static class ImageFiles
         var extension = Path.GetExtension(path);
         return SupportedExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
     }
+
+    /// <summary>True for SVG files. The viewer draws them itself and they cannot be edited.</summary>
+    public static bool IsSvg(string? path) =>
+        !string.IsNullOrWhiteSpace(path) && Path.GetExtension(path).Equals(".svg", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Existing image files go to the image viewer. A folder goes to the image viewer only when it holds
