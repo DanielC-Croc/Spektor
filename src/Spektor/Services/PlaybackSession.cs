@@ -361,6 +361,7 @@ public sealed class PlaybackSession : IAsyncDisposable
     public double? LoopB { get; private set; }
     public RepeatMode RepeatMode { get; private set; } = RepeatMode.Off;
     public bool Shuffle { get; private set; }
+    public bool AutoNext { get; private set; }
     public bool EditorHold { get; private set; }
     public bool SuppressQueueAdvance { get; set; }
 
@@ -369,6 +370,7 @@ public sealed class PlaybackSession : IAsyncDisposable
     {
         _settings = settings ?? new AppSettings();
         _binaries = binaries;
+        AutoNext = _settings.AutoNext;
         var oldConfig = _engine.Config;
         var newConfig = MpvLaunchConfig.FromSettings(_settings, _binaries);
         var mpvChanged = !string.Equals(oldConfig.MpvPath, newConfig.MpvPath, StringComparison.OrdinalIgnoreCase);
@@ -1905,6 +1907,14 @@ public sealed class PlaybackSession : IAsyncDisposable
             return;
         }
 
+        // Auto next is off: hold the last frame and offer Replay instead of switching items.
+        // Repeat One still restarts the same item because it does not switch to another item.
+        if (!AutoNext && RepeatMode != RepeatMode.One)
+        {
+            await HoldAtEndAsync().ConfigureAwait(true);
+            return;
+        }
+
         // The playing row was removed from the queue: continue with the row that followed it.
         if (_queueIndex < 0 || _queueIndex >= _queue.Count)
         {
@@ -3189,6 +3199,11 @@ public sealed class PlaybackSession : IAsyncDisposable
         Shuffle = !Shuffle;
         ResetShuffleBagFor(_queueIndex);
         RaiseQueueModeChanged();
+    }
+
+    public void SetAutoNext(bool enabled)
+    {
+        AutoNext = enabled;
     }
 
     public Task PlayNextAsync() => PlayRelativeQueueAsync(1);

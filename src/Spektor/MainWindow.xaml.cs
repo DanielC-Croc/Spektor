@@ -1204,13 +1204,19 @@ public partial class MainWindow : Window
     /// <summary>Shows the Previous/Next arrows in the status strip only while the playlist has more than one item.</summary>
     private void RefreshPlaylistNav()
     {
-        if (PlaylistNavPanel is null || PlaylistPreviousButton is null || PlaylistNextButton is null)
+        if (PlaylistNavPanel is null || PlaylistPreviousButton is null || PlaylistNextButton is null || PlaylistAutoNextToggle is null)
         {
             return;
         }
 
         var show = _session.HasQueue && !_editorActive;
         PlaylistNavPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        var autoNext = _settings?.AutoNext == true;
+        if (PlaylistAutoNextToggle.IsChecked != autoNext)
+        {
+            PlaylistAutoNextToggle.IsChecked = autoNext;
+        }
+
         if (!show)
         {
             return;
@@ -1243,6 +1249,25 @@ public partial class MainWindow : Window
         }
 
         await StepPlaylistAsync(previous: false);
+    }
+
+    private async void PlaylistAutoNextToggle_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_uiReady || _settings is null || PlaylistAutoNextToggle is null)
+        {
+            return;
+        }
+
+        var enabled = PlaylistAutoNextToggle.IsChecked == true;
+        if (_settings.AutoNext == enabled)
+        {
+            return;
+        }
+
+        _settings.AutoNext = enabled;
+        _session.SetAutoNext(enabled);
+        await SaveSettingsQuietlyAsync();
+        FocusKeyboardSurface();
     }
 
     private async Task StepPlaylistAsync(bool previous)

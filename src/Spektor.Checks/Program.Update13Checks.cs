@@ -44,6 +44,7 @@ internal static partial class Program
         Equal("midnight", defaults.ThemePreset, "default theme preset");
         Equal("Dark", defaults.ThemeMode, "default theme mode");
         Check(defaults.AutoPlaylist, "AutoPlaylist defaults on");
+        Check(!defaults.AutoNext, "AutoNext defaults off");
         Equal("", defaults.ExportFolder, "default export folder is empty");
         var badTheme = new AppSettings { ThemePreset = "neon", ThemeMode = "sepia", ExportFolder = "  " };
         badTheme.Normalize();
@@ -297,5 +298,68 @@ internal static partial class Program
         Check(replacedProbe.DurationSeconds is > 1.0 and < 2.6, "replaced file has the clipped duration: " + replacedProbe.DurationSeconds);
         Check(replacedProbe.VideoHeight is > 0 and <= 480, "replaced file is capped at 480p: " + replacedProbe.VideoHeight);
         Check(!Directory.EnumerateFiles(dir.Path, "*.part").Any(), "no .part files remain in the source folder");
+    }
+
+    private static async Task Update13AutoNextChecks()
+    {
+        using var dir = new TempDir("auto-next");
+        var a = Path.Combine(dir.Path, "a.mp4");
+        var b = Path.Combine(dir.Path, "b.mp4");
+        File.WriteAllText(a, "x");
+        File.WriteAllText(b, "x");
+
+        // Off (the default): the end of an item holds the last frame with Replay and never switches.
+        var offSettings = QuietSettings();
+        offSettings.AutoNext = false;
+        var engine = new FakePlaybackEngine();
+        await using (var session = await NewSessionAsync(engine, offSettings))
+        {
+            var ended = new List<PlaybackEndedEventArgs>();
+            session.PlaybackEnded += (_, e) => ended.Add(e);
+            await session.LoadAsync(new[] { a, b }, PlaybackHeaders.Empty, false, VideoQuality.Best);
+            engine.RaiseFileLoaded();
+            await Task.Delay(40);
+            engine.RaiseProperty("duration", "100");
+            var loads = engine.LoadedPrimaries.Count;
+            engine.RaisePlaybackEnded();
+            await Task.Delay(80);
+            Equal(0, session.QueueIndex, "AutoNext off keeps the current row");
+            Equal(loads, engine.LoadedPrimaries.Count, "AutoNext off does not load the next item");
+            Check(session.IsEnded && session.IsReplayAvailable, "AutoNext off holds the last frame with Replay");
+            Check(ended.Count == 1 && !ended[0].IsError && ended[0].IsReplayAvailable, "AutoNext off raises one replayable end event");
+        }
+
+        // Off also holds when Repeat All or Shuffle is on: Auto next is the master switch for switching items.
+        var engineAll = new FakePlaybackEngine();
+        await using (var session = await NewSessionAsync(engineAll, offSettings))
+        {
+            await session.LoadAsync(new[] { a, b }, PlaybackHeaders.Empty, false, VideoQuality.Best);
+            engineAll.RaiseFileLoaded();
+            await Task.Delay(40);
+            engineAll.RaiseProperty("duration", "100");
+            session.ApplyQueueMode(RepeatMode.All, false);
+            var loadsAll = engineAll.LoadedPrimaries.Count;
+            engineAll.RaisePlaybackEnded();
+            await Task.Delay(80);
+            Equal(0, session.QueueIndex, "AutoNext off stays on the row with Repeat All");
+            Equal(loadsAll, engineAll.LoadedPrimaries.Count, "AutoNext off loads nothing with Repeat All");
+            Check(session.IsEnded, "AutoNext off holds at the end with Repeat All");
+        }
+
+        // On: the next item starts when the current item ends.
+        var onSettings = QuietSettings();
+        onSettings.AutoNext = true;
+        var engineOn = new FakePlaybackEngine();
+        await using (var session = await NewSessionAsync(engineOn, onSettings))
+        {
+            await session.LoadAsync(new[] { a, b }, PlaybackHeaders.Empty, false, VideoQuality.Best);
+            engineOn.RaiseFileLoaded();
+            await Task.Delay(40);
+            engineOn.RaiseProperty("duration", "100");
+            engineOn.RaisePlaybackEnded();
+            await Task.Delay(80);
+            Equal(1, session.QueueIndex, "AutoNext on switches to the next row");
+            Equal(b, engineOn.LoadedPrimaries.Last(), "AutoNext on loads the next item");
+        }
     }
 }

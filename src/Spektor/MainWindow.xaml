@@ -752,13 +752,23 @@
                                        Margin="0,1,0,0" />
                         </StackPanel>
 
-                        <!-- Playlist arrows (shown only when a playlist has more than one item) -->
+                        <!-- Playlist arrows (shown while the queue has items and Editor Mode is off) -->
                         <StackPanel x:Name="PlaylistNavPanel"
                                     Grid.Column="2"
                                     Orientation="Horizontal"
                                     VerticalAlignment="Center"
                                     Margin="0,0,14,0"
                                     Visibility="Collapsed">
+                            <ToggleButton x:Name="PlaylistAutoNextToggle"
+                                          Style="{StaticResource ToggleDense}"
+                                          Height="24"
+                                          Padding="7,0"
+                                          FontSize="11"
+                                          Margin="0,0,6,0"
+                                          Content="Auto next"
+                                          ToolTip="Play the next playlist video when one ends (off: hold the last frame and show Replay)"
+                                          Checked="PlaylistAutoNextToggle_Changed"
+                                          Unchecked="PlaylistAutoNextToggle_Changed" />
                             <Button x:Name="PlaylistPreviousButton"
                                     Style="{StaticResource DenseButton}"
                                     Height="24"

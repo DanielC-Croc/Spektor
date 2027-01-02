@@ -10,7 +10,7 @@ with `yt-dlp.exe`. There is no Electron, WebView2 or browser engine.
 
 ## Features
 
-- **Local playback**: open any file type mpv plays, drag in files or folders, use **Open a folder** to play a whole folder, and queue items in the Library window. Auto playlist adds a newly opened file to the current queue so **Previous** and **Next** arrows in the status strip step through it.
+- **Local playback**: open any file type mpv plays, drag in files or folders, use **Open a folder** to play a whole folder, and queue items in the Library window. Auto playlist adds a newly opened file to the current queue so **Previous** and **Next** arrows in the status strip step through it. **Auto next** next to **Previous** controls whether a finished video moves to the next item (off by default).
 - **Themes**: four presets (Midnight, Ember, Tide, Moss), each with a dark and light palette, plus Follow Windows. The accent color is still adjustable.
 - **Paste media**: `Ctrl+V` opens a copied image in the image viewer, opens copied files like a drop, or plays copied link or path text.
 - **Links**: paste a video page, direct stream or playlist link. Spektor resolves it with yt-dlp and plays it in mpv. Standard playback does not download a file.

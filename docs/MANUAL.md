@@ -103,8 +103,11 @@ until you export.
   click away. This covers the file picker, drops, the URL bar, pasted paths, the start page and Explorer
   launches. **Open a folder** and the jump-list folder task still replace the queue. Turn the setting off to
   make every open replace the queue.
-- Multiple items play as a queue. The status strip shows `Item N of M · Local file · <folder>`. When a file
-  ends, the next one starts automatically. After the last item, the video stays on its last frame with a
+- Multiple items play as a queue. The status strip shows `Item N of M · Local file · <folder>`. The
+  **Auto next** toggle next to the **Previous** arrow in the status strip controls what happens when a
+  file ends. It is off by default: the video stays on its last frame with the Replay button. Turn **Auto
+  next** on to start the next queue item automatically; Repeat All and Shuffle switch items only while
+  Auto next is on, and Repeat One still restarts the same item. After the last item, the video stays on its last frame with a
   round **Play** button in the middle; press it (or `Space`) to replay the item from the start without
   reloading. The button lives in its own small overlay window. That window answers `WM_MOUSEACTIVATE`
   with `MA_NOACTIVATE` (on top of `WS_EX_NOACTIVATE`), so a press on the button never makes it the active
@@ -406,7 +409,8 @@ CC, Audio, Library, Export, then a wider gap before
 Mini (icon only), Fullscreen, and Settings so the screen/app controls are separated from the content tools.
 The **Playlist** toggle in the top bar opens and closes the Queue sidebar. When the queue has items and
 Editor Mode is off, the status strip also shows colored triangle **Previous** and **Next** buttons that move
-to the previous or next queue item. The status strip shows now playing, cache RAM in use
+to the previous or next queue item, plus an **Auto next** toggle next to **Previous** (off by default) that
+controls automatic advance when a video ends. The status strip shows now playing, cache RAM in use
 (`demuxer-cache-state.fw-bytes`), the active hardware decoder (`hwdec-current`), and a `Pipe` badge in
 pipe-fallback mode. The seek track draws the cached ranges behind the thumb from mpv's
 `demuxer-cache-state` (`seekable-ranges`); the RAM bar draws each cached range in white on dark grey.
@@ -747,7 +751,7 @@ Settings are stored in `%LOCALAPPDATA%\Spektor\settings.json` (`forwardBufferMb`
 `audioEqPreset`, `audioNormalize`, `repeatMode`, `shuffleQueue`, `showSeekPreview`, `showStoryboard`,
 `screenshotToastSeconds`, `autoLoadBuiltInSubtitles`, `subtitleLanguage`, `speechFallbackEnabled`, `whisperServerPath`,
 `whisperModelPath`, `speechLanguage`, `accentColor`, `editorNewClipSeconds`, `editorSidebarWidth`,
-`editorTimelineHeight`, `themePreset`, `themeMode`, `autoPlaylist`, `exportFolder`). Delete the file to
+`editorTimelineHeight`, `themePreset`, `themeMode`, `autoPlaylist`, `autoNext`, `exportFolder`). Delete the file to
 reset to defaults.
 
 - **Settings sidebar**: categories are listed in the same order as the sections on the right and use the

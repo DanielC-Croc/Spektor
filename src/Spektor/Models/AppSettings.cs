@@ -85,6 +85,9 @@ public sealed class AppSettings
     /// <summary>When another video is playing, a newly opened file is added to the queue and played; Previous returns to the old one.</summary>
     public bool AutoPlaylist { get; set; } = true;
 
+    /// <summary>When a video ends, play the next queue item automatically. Off by default: hold the last frame and offer Replay.</summary>
+    public bool AutoNext { get; set; }
+
     /// <summary>Base folder for exports. Empty means C:\Videos\Spektor with exports\ and clips\ subfolders.</summary>
     public string ExportFolder { get; set; } = "";
 

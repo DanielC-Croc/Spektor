@@ -45,7 +45,8 @@ internal static partial class Program
             ("Converter: clip plans, estimates, plan text, presets", ConverterClipChecks),
             ("Converter: layered clip plans (video PIP, audio mix, text)", ConverterLayerClipChecks),
             ("Frame rate: badge, session, per-title prefs, export and clip plans, metadata and image edit helpers", FrameRateNewFeatureChecks),
-            ("Update 1.3: theme presets, light mode, export folders, GIF/WebP plans, replace original plans", Update13ThemeAndPlanChecks)
+            ("Update 1.3: theme presets, light mode, export folders, GIF/WebP plans, replace original plans", Update13ThemeAndPlanChecks),
+            ("Update 1.3: auto next toggle holds the end by default", Update13AutoNextChecks)
         };
 
         if (string.Equals(Environment.GetEnvironmentVariable("SPEKTOR_FFMPEG_E2E"), "1", StringComparison.Ordinal))
@@ -326,7 +327,9 @@ internal static partial class Program
     {
         AutoLoadBuiltInSubtitles = false,
         SpeechFallbackEnabled = false,
-        PreferredMaxResolution = "Best"
+        PreferredMaxResolution = "Best",
+        // Existing queue checks assume automatic advance; the shipped default is off.
+        AutoNext = true
     };
 
     private static async Task SessionQueueAndCommandsChecks()

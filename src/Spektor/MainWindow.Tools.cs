@@ -162,6 +162,7 @@ public partial class MainWindow
 
         _session.ApplyQueueMode(RepeatModeExtensions.ParseRepeatMode(_settings.RepeatMode), _settings.ShuffleQueue);
         UpdateQueueModeUi();
+        RefreshPlaylistNav();
 
         if (!_settings.ShowSeekPreview)
         {

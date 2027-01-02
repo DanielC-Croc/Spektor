@@ -23,6 +23,8 @@ All notable changes to Spektor are listed here. Versions follow
 
 ·	**Playlist Previous and Next arrows.** When the queue has videos and Editor Mode is off, the status strip now shows colored triangle **Previous** and **Next** buttons. They move to the previous or next queue item.
 
+·	**Auto next toggle.** The status strip now has an **Auto next** toggle next to the **Previous** arrow. It is off by default: when a video ends, playback holds on the last frame and shows **Replay** instead of moving to the next queue item. Turn **Auto next** on to start the next item automatically. **Repeat All** and **Shuffle** switch items only while **Auto next** is on; **Repeat One** still restarts the same item. The switch is saved in your settings.
+
 ·	**Auto playlist.** With **Auto playlist** on (the default, in **Settings > Interface**), opening a local file or folder while another item is loaded in the player adds the new item to the end of the current queue and jumps to it, so the earlier item stays one **Previous** click away. This applies to the open dialog, drops, the URL bar, pasted paths and Explorer launches. **Open a folder**, the folder picker and jump-list folder tasks still replace the queue. Turn the setting off to make every new open replace the queue again.
 
 ·	**Taskbar jump list.** Right-click the Spektor taskbar icon for **Open a file…**, **Open a folder…**, and a **Recent** list of up to five recent local files that still exist. The list updates when recent items change and when Spektor starts.
