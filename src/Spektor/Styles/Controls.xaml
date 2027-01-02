@@ -35,7 +35,7 @@
 
     <!-- Ghost button base. -->
     <Style x:Key="GhostButtonBase" TargetType="{x:Type ButtonBase}">
-        <Setter Property="Foreground" Value="{StaticResource FogBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource FogBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="1" />
@@ -70,12 +70,12 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource GraphiteBrush}" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource SlateBrush}" />
-                            <Setter Property="Foreground" Value="{StaticResource PaperBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource GraphiteBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource SlateBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource PaperBrush}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SlateBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SlateBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.4" />
@@ -97,7 +97,7 @@
 
     <!-- Ghost toggle: Headers, Playlist, transport toggles. -->
     <Style x:Key="ToggleGhost" TargetType="ToggleButton">
-        <Setter Property="Foreground" Value="{StaticResource FogBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource FogBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="1" />
@@ -130,9 +130,9 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource GraphiteBrush}" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource SlateBrush}" />
-                            <Setter Property="Foreground" Value="{StaticResource PaperBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource GraphiteBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource SlateBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource PaperBrush}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SignalWashBrush}" />
@@ -249,7 +249,7 @@
         <Setter Property="Height" Value="34" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="MinWidth" Value="0" />
-        <Setter Property="Foreground" Value="{StaticResource FogBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource FogBrush}" />
     </Style>
 
     <Style x:Key="TitleBarButton" TargetType="Button" BasedOn="{StaticResource GhostButtonBase}">
@@ -257,13 +257,13 @@
         <Setter Property="Height" Value="34" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="MinWidth" Value="0" />
-        <Setter Property="Foreground" Value="{StaticResource FogBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource FogBrush}" />
     </Style>
 
     <Style x:Key="CloseTitleBarButton" TargetType="Button">
         <Setter Property="Width" Value="42" />
         <Setter Property="Height" Value="34" />
-        <Setter Property="Foreground" Value="{StaticResource FogBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource FogBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource SpektorFocusVisual}" />
         <Setter Property="Template">
@@ -290,7 +290,7 @@
         <Setter Property="Width" Value="34" />
         <Setter Property="Height" Value="34" />
         <Setter Property="Padding" Value="0" />
-        <Setter Property="Foreground" Value="{StaticResource FogBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource FogBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="1" />
@@ -311,9 +311,9 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource GraphiteBrush}" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource SlateBrush}" />
-                            <Setter Property="Foreground" Value="{StaticResource PaperBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource GraphiteBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource SlateBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource PaperBrush}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SignalWashBrush}" />
@@ -332,7 +332,7 @@
     <!-- Rows inside subtitle/audio popovers. A DataTrigger highlights Selected tracks. -->
     <Style x:Key="PopoverRowButton" TargetType="Button">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource PaperBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PaperBrush}" />
         <Setter Property="Padding" Value="9,7" />
         <Setter Property="Margin" Value="0,1" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -353,10 +353,10 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource GraphiteBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource GraphiteBrush}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SlateBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SlateBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.45" />
@@ -368,14 +368,14 @@
         <Style.Triggers>
             <DataTrigger Binding="{Binding Selected}" Value="True">
                 <Setter Property="Background" Value="{DynamicResource SignalWashBrush}" />
-                <Setter Property="Foreground" Value="{StaticResource PaperBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource PaperBrush}" />
             </DataTrigger>
         </Style.Triggers>
     </Style>
 
     <Style x:Key="PopoverActionButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
-        <Setter Property="Background" Value="{StaticResource GraphiteBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource SlateBrush}" />
+        <Setter Property="Background" Value="{DynamicResource GraphiteBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SlateBrush}" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="Padding" Value="11,0" />
         <Setter Property="Height" Value="32" />
@@ -386,14 +386,14 @@
         <Setter Property="Height" Value="19" />
         <Setter Property="Width" Value="40" />
         <Setter Property="Padding" Value="0" />
-        <Setter Property="Foreground" Value="{StaticResource AshBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AshBrush}" />
     </Style>
 
     <Style x:Key="SkipButton" TargetType="Button" BasedOn="{StaticResource TransportButton}">
         <Setter Property="Height" Value="40" />
         <Setter Property="Width" Value="40" />
         <Setter Property="Padding" Value="0" />
-        <Setter Property="Foreground" Value="{StaticResource FogBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource FogBrush}" />
     </Style>
 
     <Style x:Key="CircleReplayButton" TargetType="Button">
@@ -425,7 +425,7 @@
     <Style x:Key="MiniButton" TargetType="Button">
         <Setter Property="Width" Value="32" />
         <Setter Property="Height" Value="32" />
-        <Setter Property="Foreground" Value="{StaticResource PaperBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PaperBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource SpektorFocusVisual}" />
         <Setter Property="Template">
@@ -474,11 +474,11 @@
 
     <!-- Text input with placeholder via Tag. -->
     <Style x:Key="DarkTextBox" TargetType="TextBox">
-        <Setter Property="Foreground" Value="{StaticResource PaperBrush}" />
-        <Setter Property="Background" Value="{StaticResource GraphiteBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource SlateBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PaperBrush}" />
+        <Setter Property="Background" Value="{DynamicResource GraphiteBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SlateBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CaretBrush" Value="{StaticResource PaperBrush}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource PaperBrush}" />
         <Setter Property="SelectionBrush" Value="{DynamicResource SignalDeepBrush}" />
         <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
         <Setter Property="FontSize" Value="12.5" />
@@ -506,7 +506,7 @@
                             <TextBlock x:Name="Placeholder"
                                        Margin="{TemplateBinding Padding}"
                                        Text="{TemplateBinding Tag}"
-                                       Foreground="{StaticResource AshBrush}"
+                                       Foreground="{DynamicResource AshBrush}"
                                        FontFamily="{TemplateBinding FontFamily}"
                                        FontSize="{TemplateBinding FontSize}"
                                        VerticalAlignment="Center"
@@ -520,7 +520,7 @@
                             <Setter TargetName="Placeholder" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource SlateBrightBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource SlateBrightBrush}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
@@ -535,11 +535,11 @@
     </Style>
 
     <Style x:Key="DarkPasswordBox" TargetType="PasswordBox">
-        <Setter Property="Foreground" Value="{StaticResource PaperBrush}" />
-        <Setter Property="Background" Value="{StaticResource GraphiteBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource SlateBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PaperBrush}" />
+        <Setter Property="Background" Value="{DynamicResource GraphiteBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SlateBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CaretBrush" Value="{StaticResource PaperBrush}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource PaperBrush}" />
         <Setter Property="SelectionBrush" Value="{DynamicResource SignalDeepBrush}" />
         <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
         <Setter Property="FontSize" Value="12.5" />
@@ -564,7 +564,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource SlateBrightBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource SlateBrightBrush}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
@@ -580,7 +580,7 @@
 
     <!-- ComboBox -->
     <Style x:Key="DarkComboBoxItem" TargetType="ComboBoxItem">
-        <Setter Property="Foreground" Value="{StaticResource FogBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource FogBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Padding" Value="9,7" />
         <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
@@ -599,8 +599,8 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsHighlighted" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource GraphiteBrush}" />
-                            <Setter Property="Foreground" Value="{StaticResource PaperBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource GraphiteBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource PaperBrush}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SignalWashBrush}" />
@@ -613,9 +613,9 @@
     </Style>
 
     <Style x:Key="DarkComboBox" TargetType="ComboBox">
-        <Setter Property="Foreground" Value="{StaticResource PaperBrush}" />
-        <Setter Property="Background" Value="{StaticResource GraphiteBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource SlateBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PaperBrush}" />
+        <Setter Property="Background" Value="{DynamicResource GraphiteBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SlateBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
         <Setter Property="FontSize" Value="12.5" />
@@ -648,7 +648,7 @@
                                           TextElement.Foreground="{TemplateBinding Foreground}" />
                         <Path x:Name="Arrow"
                               Data="M 0 0 L 4 4.5 L 8 0"
-                              Stroke="{StaticResource AshBrush}"
+                              Stroke="{DynamicResource AshBrush}"
                               StrokeThickness="1.5"
                               StrokeStartLineCap="Round"
                               StrokeEndLineCap="Round"
@@ -677,8 +677,8 @@
                                PopupAnimation="None"
                                VerticalOffset="4">
                             <Border x:Name="DropDownBorder"
-                                    Background="{StaticResource CarbonBrush}"
-                                    BorderBrush="{StaticResource SlateBrightBrush}"
+                                    Background="{DynamicResource CarbonBrush}"
+                                    BorderBrush="{DynamicResource SlateBrightBrush}"
                                     BorderThickness="1"
                                     CornerRadius="8"
                                     Padding="4"
@@ -694,7 +694,7 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource SlateBrightBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource SlateBrightBrush}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
@@ -714,7 +714,7 @@
 
     <!-- CheckBox -->
     <Style x:Key="DarkCheckBox" TargetType="CheckBox">
-        <Setter Property="Foreground" Value="{StaticResource FogBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource FogBrush}" />
         <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource SpektorFocusVisual}" />
@@ -728,8 +728,8 @@
                                 Height="17"
                                 Margin="0,0,8,0"
                                 VerticalAlignment="Center"
-                                Background="{StaticResource GraphiteBrush}"
-                                BorderBrush="{StaticResource SlateBrightBrush}"
+                                Background="{DynamicResource GraphiteBrush}"
+                                BorderBrush="{DynamicResource SlateBrightBrush}"
                                 BorderThickness="1"
                                 CornerRadius="4.5">
                             <Path x:Name="Check"
@@ -804,7 +804,7 @@
                     <Border x:Name="ThumbBd"
                             Width="5"
                             Height="16"
-                            Background="{StaticResource PaperBrush}"
+                            Background="{DynamicResource PaperBrush}"
                             CornerRadius="2.5" />
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -834,7 +834,7 @@
                         <Border Height="4"
                                 Margin="2,0"
                                 VerticalAlignment="Center"
-                                Background="{StaticResource SlateBrush}"
+                                Background="{DynamicResource SlateBrush}"
                                 CornerRadius="2" />
                         <Track x:Name="PART_Track" Margin="2,0">
                             <Track.DecreaseRepeatButton>
@@ -878,11 +878,11 @@
                     <Border x:Name="Bd"
                             Width="6"
                             Margin="1,2"
-                            Background="{StaticResource SlateBrightBrush}"
+                            Background="{DynamicResource SlateBrightBrush}"
                             CornerRadius="3" />
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource AshBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AshBrush}" />
                         </Trigger>
                         <Trigger Property="IsDragging" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SignalBrush}" />
@@ -919,9 +919,9 @@
     </Style>
 
     <Style TargetType="ToolTip">
-        <Setter Property="Foreground" Value="{StaticResource PaperBrush}" />
-        <Setter Property="Background" Value="{StaticResource GraphiteBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource SlateBrightBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PaperBrush}" />
+        <Setter Property="Background" Value="{DynamicResource GraphiteBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SlateBrightBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="9,5" />
         <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
@@ -946,8 +946,8 @@
          gutter around this border, so the soft outer shadow fades out completely instead of
          being cut off by the popup window into a dark plate. -->
     <Style x:Key="PopoverSurface" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource CarbonBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource SlateBrightBrush}" />
+        <Setter Property="Background" Value="{DynamicResource CarbonBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SlateBrightBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="12" />
         <Setter Property="Effect">
@@ -958,8 +958,8 @@
     </Style>
 
     <Style x:Key="SectionPanel" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource CarbonBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource SlateBrush}" />
+        <Setter Property="Background" Value="{DynamicResource CarbonBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SlateBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="10" />
         <Setter Property="Padding" Value="18,16" />
@@ -967,7 +967,7 @@
 
     <Style x:Key="Hairline" TargetType="Border">
         <Setter Property="Height" Value="1" />
-        <Setter Property="Background" Value="{StaticResource SlateBrush}" />
+        <Setter Property="Background" Value="{DynamicResource SlateBrush}" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
 
@@ -995,7 +995,7 @@
     <Style x:Key="EditorToolSeparator" TargetType="Border">
         <Setter Property="Width" Value="1" />
         <Setter Property="Height" Value="18" />
-        <Setter Property="Background" Value="{StaticResource SlateBrush}" />
+        <Setter Property="Background" Value="{DynamicResource SlateBrush}" />
         <Setter Property="Margin" Value="7,0,6,0" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
@@ -1003,15 +1003,15 @@
 
     <!-- Properties panel categories. The header keeps the chevron at the row end so it reads as a door, not a button. -->
     <Style x:Key="DarkExpander" TargetType="Expander">
-        <Setter Property="Foreground" Value="{StaticResource PaperBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PaperBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Expander">
                     <Border x:Name="Panel"
-                            Background="#0E1116"
-                            BorderBrush="{StaticResource SlateBrush}"
+                            Background="{DynamicResource PanelInsetBrush}"
+                            BorderBrush="{DynamicResource SlateBrush}"
                             BorderThickness="1"
                             CornerRadius="7"
                             Margin="0,0,0,7"
@@ -1034,9 +1034,9 @@
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
-                                                <Border x:Name="CategoryMark" Grid.Column="0" Width="3" Height="13" CornerRadius="2" Background="{StaticResource SlateBrightBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                                <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" VerticalAlignment="Center" TextElement.Foreground="{StaticResource PaperBrush}" TextElement.FontSize="12.5" TextElement.FontWeight="SemiBold" />
-                                                <Path x:Name="Arrow" Grid.Column="2" Data="{StaticResource IconChevronDown}" Stroke="{StaticResource AshBrush}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                                <Border x:Name="CategoryMark" Grid.Column="0" Width="3" Height="13" CornerRadius="2" Background="{DynamicResource SlateBrightBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                                <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" VerticalAlignment="Center" TextElement.Foreground="{DynamicResource PaperBrush}" TextElement.FontSize="12.5" TextElement.FontWeight="SemiBold" />
+                                                <Path x:Name="Arrow" Grid.Column="2" Data="{StaticResource IconChevronDown}" Stroke="{DynamicResource AshBrush}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
                                                     <Path.RenderTransform>
                                                         <RotateTransform Angle="-90" />
                                                     </Path.RenderTransform>
@@ -1045,8 +1045,8 @@
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="HeaderBd" Property="Background" Value="#151920" />
-                                                <Setter TargetName="Arrow" Property="Stroke" Value="{StaticResource FogBrush}" />
+                                                <Setter TargetName="HeaderBd" Property="Background" Value="{DynamicResource PanelHoverBrush}" />
+                                                <Setter TargetName="Arrow" Property="Stroke" Value="{DynamicResource FogBrush}" />
                                             </Trigger>
                                             <Trigger Property="IsChecked" Value="True">
                                                 <Setter TargetName="Arrow" Property="RenderTransform">
@@ -1125,10 +1125,10 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource GraphiteBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource GraphiteBrush}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SlateBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SlateBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.4" />

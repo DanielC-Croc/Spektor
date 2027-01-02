@@ -9,8 +9,8 @@
         ShowInTaskbar="False"
         ShowActivated="True"
         Focusable="True"
-        Background="{StaticResource ObsidianBrush}"
-        Foreground="{StaticResource FogBrush}"
+        Background="{DynamicResource ObsidianBrush}"
+        Foreground="{DynamicResource FogBrush}"
         FontFamily="{StaticResource BodyFont}"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True"
@@ -29,7 +29,7 @@
                    FontFamily="{StaticResource DisplayFont}"
                    FontSize="21"
                    FontWeight="SemiBold"
-                   Foreground="{StaticResource PaperBrush}" />
+                   Foreground="{DynamicResource PaperBrush}" />
         <TextBlock Grid.Row="1"
                    Style="{StaticResource HintText}"
                    Margin="0,8,0,0"
@@ -56,7 +56,7 @@
             <Button x:Name="ExitButton"
                     Content="Exit editor mode"
                     Style="{StaticResource GhostButton}"
-                    Foreground="{StaticResource ErrorBrush}"
+                    Foreground="{DynamicResource ErrorBrush}"
                     Margin="8,0,0,0"
                     MinWidth="130"
                     Click="Exit_Click" />

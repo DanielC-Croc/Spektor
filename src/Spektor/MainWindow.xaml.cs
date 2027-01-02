@@ -245,6 +245,7 @@ public partial class MainWindow : Window
         _session.PlaybackEnded += Session_PlaybackEnded;
         _session.Notice += Session_Notice;
         _session.QueueChanged += Session_QueueChanged;
+        ThemeManager.Changed += OnThemeManagerChanged;
 
         PreviewMouseMove += (_, _) =>
         {
@@ -331,6 +332,7 @@ public partial class MainWindow : Window
             UpdateAudioSurface();
             RefreshIdleSurface();
             HideSurfaceWhenOverlayVisible();
+            UpdateJumpList();
 
             if (_startupArgs.Length > 0)
             {
@@ -423,6 +425,7 @@ public partial class MainWindow : Window
         _libraryWindow?.UpdateSettings(_settings);
         ApplyToolSettings();
         ApplyAutoUpdateSetting();
+        UpdateJumpList();
 
         // Update the header User-Agent field only if the user has not typed a custom value.
         var currentUa = HeaderSanitizer.CleanOrEmpty(HeaderUserAgentBox.Text);
@@ -466,6 +469,8 @@ public partial class MainWindow : Window
 
     private void EnsureExplorerIntegration()
     {
+        // Refresh the Explorer icon cache after an update, even when the context menu entry is already installed.
+        ShellIntegration.RefreshShellIcons();
         if (!_settings.ExplorerContextMenuEnabled)
         {
             return;
@@ -587,9 +592,39 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (_editorActive)
+        {
+            return;
+        }
+
         string text;
+        var handledMedia = false;
         try
         {
+            // Images copied from a browser, Paint or a screenshot tool open in the image viewer.
+            if (Clipboard.ContainsImage())
+            {
+                handledMedia = true;
+                await OpenClipboardImageAsync();
+            }
+            else if (Clipboard.ContainsFileDropList())
+            {
+                var files = Clipboard.GetFileDropList()
+                    .Cast<string>()
+                    .Where(file => !string.IsNullOrWhiteSpace(file) && (File.Exists(file) || Directory.Exists(file)))
+                    .ToArray();
+                if (files.Length > 0)
+                {
+                    handledMedia = true;
+                    await PlayInputsAsync(files, CurrentHeaders(), resetHeadersAfterSubmit: false);
+                }
+            }
+
+            if (handledMedia)
+            {
+                return;
+            }
+
             if (!Clipboard.ContainsText())
             {
                 ShowToast("The clipboard is empty.");
@@ -628,6 +663,54 @@ public partial class MainWindow : Window
 
         UrlBox.Text = candidate;
         await StartFromBarAsync();
+    }
+
+    /// <summary>Saves a copied bitmap as a PNG under %LOCALAPPDATA%\Spektor\pasted and opens it in the image viewer.</summary>
+    private async Task OpenClipboardImageAsync()
+    {
+        try
+        {
+            var source = Clipboard.GetImage();
+            if (source is null)
+            {
+                ShowToast("The clipboard image could not be read.");
+                return;
+            }
+
+            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Spektor", "pasted");
+            Directory.CreateDirectory(folder);
+            var name = $"pasted-{DateTime.Now:yyyyMMdd-HHmmss}";
+            var path = Path.Combine(folder, name + ".png");
+            for (var index = 1; File.Exists(path) && index < 1000; index++)
+            {
+                path = Path.Combine(folder, $"{name}-{index}.png");
+            }
+
+            using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                var encoder = new PngBitmapEncoder();
+                encoder.Frames.Add(BitmapFrame.Create(source));
+                encoder.Save(stream);
+            }
+
+            if (_session.HasMedia && !_session.IsPaused && !_session.IsEnded)
+            {
+                try
+                {
+                    await _session.CyclePauseAsync();
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or TimeoutException or IOException or ObjectDisposedException)
+                {
+                }
+            }
+
+            (Application.Current as App)?.ShowImageViewer(new[] { path });
+            ShowToast("Clipboard image opened in the image viewer.");
+        }
+        catch (Exception ex) when (ex is COMException or IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException or OutOfMemoryException)
+        {
+            ShowToast("The clipboard image could not be opened: " + Shorten(ex.Message, 100), 6);
+        }
     }
 
     private static string FirstNonEmptyLine(string text)
@@ -1115,6 +1198,86 @@ public partial class MainWindow : Window
             _ => $"{count} items"
         };
         QueueSidebarList.Refresh();
+        RefreshPlaylistNav();
+    }
+
+    /// <summary>Shows the Previous/Next arrows in the status strip only while the playlist has more than one item.</summary>
+    private void RefreshPlaylistNav()
+    {
+        if (PlaylistNavPanel is null || PlaylistPreviousButton is null || PlaylistNextButton is null)
+        {
+            return;
+        }
+
+        var show = _session.HasQueue && !_editorActive;
+        PlaylistNavPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (!show)
+        {
+            return;
+        }
+
+        var index = _session.QueueIndex;
+        var count = _session.QueueCount;
+        var repeatAll = _session.RepeatMode == RepeatMode.All;
+        PlaylistPreviousButton.IsEnabled = index > 0 || (repeatAll && count > 0);
+        PlaylistNextButton.IsEnabled = index >= 0 && (index < count - 1 || (repeatAll && index >= count - 1));
+    }
+
+    private async void PlaylistPreviousButton_Click(object sender, RoutedEventArgs e)
+    {
+        FocusKeyboardSurface();
+        if (_session.QueueIndex <= 0 && _session.RepeatMode != RepeatMode.All)
+        {
+            return;
+        }
+
+        await StepPlaylistAsync(previous: true);
+    }
+
+    private async void PlaylistNextButton_Click(object sender, RoutedEventArgs e)
+    {
+        FocusKeyboardSurface();
+        if (_session.QueueIndex < 0 || (_session.QueueIndex >= _session.QueueCount - 1 && _session.RepeatMode != RepeatMode.All))
+        {
+            return;
+        }
+
+        await StepPlaylistAsync(previous: false);
+    }
+
+    private async Task StepPlaylistAsync(bool previous)
+    {
+        try
+        {
+            if (previous)
+            {
+                await _session.PlayPreviousAsync();
+            }
+            else
+            {
+                await _session.PlayNextAsync();
+            }
+        }
+        catch (Exception ex) when (ex is IOException or TimeoutException or InvalidOperationException or ObjectDisposedException
+            or MediaResolutionException or PlaybackInputException or BinaryMissingException or DrmProtectedException)
+        {
+            ShowToast(Shorten(ex.Message, 140), 6);
+        }
+        finally
+        {
+            FocusKeyboardSurface();
+        }
+    }
+
+    private void UpdateJumpList()
+    {
+        if (_settings is null)
+        {
+            return;
+        }
+
+        var recent = _settings.RememberPlaybackState ? _titleState.GetRecent() : Array.Empty<TitleStateEntry>();
+        JumpListService.Update(recent);
     }
 
     private void UiHealthTick()
@@ -1159,7 +1322,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task PlayInputsAsync(IReadOnlyList<string> rawInputs, PlaybackHeaders headers, bool resetHeadersAfterSubmit)
+    private async Task PlayInputsAsync(IReadOnlyList<string> rawInputs, PlaybackHeaders headers, bool resetHeadersAfterSubmit, bool allowAutoPlaylist = true)
     {
         if (_isClosing)
         {
@@ -1222,6 +1385,23 @@ public partial class MainWindow : Window
         else if (inputs.Count > 0)
         {
             UrlBox.Text = inputs[0];
+        }
+
+        // Auto playlist: keep the current queue, add the new local file(s) and jump to the first new item.
+        if (allowAutoPlaylist && playInputs.Count > 0 && _settings.AutoPlaylist && _session.HasMedia &&
+            !_session.IsLoadingMedia && !_session.IsEnded)
+        {
+            try
+            {
+                if (await _session.AppendAndPlayLocalInputsAsync(playInputs))
+                {
+                    return;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or TimeoutException or ObjectDisposedException)
+            {
+                // Fall through to a normal load.
+            }
         }
 
         // Empty input still reaches the session so Play / Enter shows "Enter or paste a link first."
@@ -1307,6 +1487,8 @@ public partial class MainWindow : Window
         {
             HandleEditorSessionChanged(changes);
         }
+
+        RefreshPlaylistNav();
 
         if (changes.HasFlag(PlaybackStateChange.Transport))
         {
@@ -3483,6 +3665,40 @@ public partial class MainWindow : Window
         _ = PickAndPlayFileAsync();
     }
 
+    private void OpenFolderButton_Click(object sender, RoutedEventArgs e)
+    {
+        _ = PickAndPlayFolderAsync();
+    }
+
+    /// <summary>Opens a folder picker and plays every media file in that folder as a playlist.</summary>
+    private async Task PickAndPlayFolderAsync()
+    {
+        if (_isClosing)
+        {
+            return;
+        }
+
+        if (_editorActive)
+        {
+            ShowToast("Exit editor mode to open another file.", 6);
+            return;
+        }
+
+        var dialog = new OpenFolderDialog
+        {
+            Title = "Open a folder of videos",
+            Multiselect = false
+        };
+
+        if (dialog.ShowDialog(this) != true || string.IsNullOrWhiteSpace(dialog.FolderName))
+        {
+            return;
+        }
+
+        FocusKeyboardSurface();
+        await PlayInputsAsync(new[] { dialog.FolderName }, CurrentHeaders(), resetHeadersAfterSubmit: KeepHeadersCheck.IsChecked != true, allowAutoPlaylist: false);
+    }
+
     private void TopBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (_isMini || _isFullscreen)
@@ -4325,6 +4541,13 @@ public partial class MainWindow : Window
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        if (msg == WmSettingChange && _settings is not null &&
+            string.Equals(_settings.ThemeMode, ThemeManager.FollowWindowsMode, StringComparison.Ordinal))
+        {
+            // Windows switched between light and dark app mode: follow it at once.
+            _ = Dispatcher.BeginInvoke(new Action(ApplyAccentColor), DispatcherPriority.Background);
+        }
+
         if (msg == WmHotkey)
         {
             handled = true;
@@ -5620,6 +5843,8 @@ public partial class MainWindow : Window
             .Where(value => value.Length > 0)
             .ToList();
         var editorIntent = inputs.RemoveAll(value => string.Equals(value, "--editor", StringComparison.OrdinalIgnoreCase)) > 0;
+        var openFileIntent = inputs.RemoveAll(value => string.Equals(value, JumpListService.OpenFileFlag, StringComparison.OrdinalIgnoreCase)) > 0;
+        var openFolderIntent = inputs.RemoveAll(value => string.Equals(value, JumpListService.OpenFolderFlag, StringComparison.OrdinalIgnoreCase)) > 0;
         if (inputs.Count > 0)
         {
             var split = ImageFiles.SplitInputs(inputs);
@@ -5646,6 +5871,15 @@ public partial class MainWindow : Window
         if (inputs.Count == 0)
         {
             ActivateFromShell();
+            if (openFileIntent)
+            {
+                await PickAndPlayFileAsync();
+            }
+            else if (openFolderIntent)
+            {
+                await PickAndPlayFolderAsync();
+            }
+
             return;
         }
 
@@ -5661,7 +5895,7 @@ public partial class MainWindow : Window
 
         Activate();
         FocusKeyboardSurface();
-        await PlayInputsAsync(inputs, CurrentHeaders(), resetHeadersAfterSubmit: false);
+        await PlayInputsAsync(inputs, CurrentHeaders(), resetHeadersAfterSubmit: false, allowAutoPlaylist: !openFolderIntent);
     }
 
     private void ActivateFromShell()
@@ -5830,6 +6064,7 @@ public partial class MainWindow : Window
             _fullscreenTimer.Stop();
             _uiHealthTimer.Stop();
             _session.QueueChanged -= Session_QueueChanged;
+            ThemeManager.Changed -= OnThemeManagerChanged;
             _pendingMiniDrag = false;
             Mouse.OverrideCursor = null;
             HideMiniOverlay();

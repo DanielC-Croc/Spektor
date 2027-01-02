@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Spektor.Models;
+using Spektor.Services;
 
 namespace Spektor.Controls;
 
@@ -29,12 +30,36 @@ public sealed class SeekBar : FrameworkElement
     // How close (in pixels) the pointer must be to a chapter tick to show that chapter's name.
     private const double ChapterHitTolerance = 6.0;
 
-    private static readonly SolidColorBrush RailBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x25, 0x2A, 0x33)));
-    private static readonly SolidColorBrush RailInactiveBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x1B, 0x1F, 0x26)));
-    private static readonly SolidColorBrush BufferedBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x48, 0x52, 0x62)));
+    private static SolidColorBrush RailBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x25, 0x2A, 0x33)));
+    private static SolidColorBrush RailInactiveBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x1B, 0x1F, 0x26)));
+    private static SolidColorBrush BufferedBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x48, 0x52, 0x62)));
     private static SolidColorBrush PlayedBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xA7, 0x7B, 0xFF)));
-    private static readonly SolidColorBrush ThumbBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xF4, 0xF1, 0xEA)));
+    private static SolidColorBrush ThumbBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xF4, 0xF1, 0xEA)));
     private static SolidColorBrush SignalBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xA7, 0x7B, 0xFF)));
+
+    static SeekBar()
+    {
+        ApplyPalette();
+        ThemeManager.Changed += ApplyPalette;
+    }
+
+    /// <summary>Reads the active theme colors for the rail, buffered track and thumb.</summary>
+    public static void ApplyPalette()
+    {
+        var palette = ThemeManager.Palette;
+        RailBrush = Freeze(new SolidColorBrush(palette.Slate));
+        RailInactiveBrush = Freeze(new SolidColorBrush(palette.Graphite));
+        BufferedBrush = Freeze(new SolidColorBrush(palette.SlateBright));
+        ThumbBrush = Freeze(new SolidColorBrush(palette.Paper));
+        HoverRailBrush = Freeze(new SolidColorBrush(palette.SlateBright));
+        ChapterTickBrush = Freeze(new SolidColorBrush(palette.Ash));
+        PaperBrush = Freeze(new SolidColorBrush(palette.Paper));
+        // ThemeManager.Apply updates the accent before it raises Changed, so live previews recolor the fill too.
+        var accent = ThemeAccent.Current;
+        PlayedBrush = Freeze(new SolidColorBrush(accent));
+        SignalBrush = Freeze(new SolidColorBrush(accent));
+        LoopFillBrush = Freeze(new SolidColorBrush(Color.FromArgb(0x66, accent.R, accent.G, accent.B)));
+    }
 
     /// <summary>Recolors the progress fill, thumb ring and loop range to the global accent color.</summary>
     public void ApplyAccent(Color accent)
@@ -44,7 +69,7 @@ public sealed class SeekBar : FrameworkElement
         LoopFillBrush = Freeze(new SolidColorBrush(Color.FromArgb(0x66, accent.R, accent.G, accent.B)));
         InvalidateVisual();
     }
-    private static readonly SolidColorBrush HoverRailBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x30, 0x37, 0x43)));
+    private static SolidColorBrush HoverRailBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x30, 0x37, 0x43)));
 
     public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(
         nameof(Value), typeof(double), typeof(SeekBar),
@@ -82,9 +107,9 @@ public sealed class SeekBar : FrameworkElement
         nameof(ShowHoverTimeTooltip), typeof(bool), typeof(SeekBar),
         new FrameworkPropertyMetadata(true));
 
-    private static readonly SolidColorBrush ChapterTickBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x7C, 0x87, 0x97)));
+    private static SolidColorBrush ChapterTickBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x7C, 0x87, 0x97)));
     private static SolidColorBrush LoopFillBrush = Freeze(new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0x7A, 0x18)));
-    private static readonly SolidColorBrush PaperBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xF4, 0xF1, 0xEA)));
+    private static SolidColorBrush PaperBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xF4, 0xF1, 0xEA)));
 
     private bool _isDragging;
     private bool _isHovering;

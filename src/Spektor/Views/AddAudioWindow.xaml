@@ -7,8 +7,8 @@
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
-        Background="{StaticResource ObsidianBrush}"
-        Foreground="{StaticResource FogBrush}"
+        Background="{DynamicResource ObsidianBrush}"
+        Foreground="{DynamicResource FogBrush}"
         FontFamily="{StaticResource BodyFont}"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True"
@@ -29,7 +29,7 @@
                    FontFamily="{StaticResource DisplayFont}"
                    FontSize="21"
                    FontWeight="SemiBold"
-                   Foreground="{StaticResource PaperBrush}" />
+                   Foreground="{DynamicResource PaperBrush}" />
         <TextBlock Grid.Row="1"
                    Style="{StaticResource HintText}"
                    Margin="0,7,0,14"
@@ -54,7 +54,7 @@
                     Click="Browse_Click" />
             <TextBlock x:Name="ErrorText"
                        Grid.Column="1"
-                       Foreground="{StaticResource ErrorBrush}"
+                       Foreground="{DynamicResource ErrorBrush}"
                        FontSize="12"
                        TextWrapping="Wrap"
                        VerticalAlignment="Center"

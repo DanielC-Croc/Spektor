@@ -7,8 +7,8 @@
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
-        Background="{StaticResource ObsidianBrush}"
-        Foreground="{StaticResource FogBrush}"
+        Background="{DynamicResource ObsidianBrush}"
+        Foreground="{DynamicResource FogBrush}"
         FontFamily="{StaticResource BodyFont}"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True"
@@ -19,7 +19,7 @@
                    FontFamily="{StaticResource DisplayFont}"
                    FontSize="19"
                    FontWeight="SemiBold"
-                   Foreground="{StaticResource PaperBrush}" />
+                   Foreground="{DynamicResource PaperBrush}" />
         <TextBlock Style="{StaticResource FieldLabelText}" Text="Preset name" Margin="0,14,0,0" />
         <TextBox x:Name="NameBox"
                  Style="{StaticResource DarkTextBox}"

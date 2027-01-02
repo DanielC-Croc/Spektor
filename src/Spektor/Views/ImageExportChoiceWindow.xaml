@@ -9,8 +9,8 @@
         ShowInTaskbar="False"
         ShowActivated="True"
         Focusable="True"
-        Background="{StaticResource ObsidianBrush}"
-        Foreground="{StaticResource FogBrush}"
+        Background="{DynamicResource ObsidianBrush}"
+        Foreground="{DynamicResource FogBrush}"
         FontFamily="{StaticResource BodyFont}"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True"
@@ -30,7 +30,7 @@
                    FontFamily="{StaticResource DisplayFont}"
                    FontSize="21"
                    FontWeight="SemiBold"
-                   Foreground="{StaticResource PaperBrush}" />
+                   Foreground="{DynamicResource PaperBrush}" />
         <TextBlock x:Name="FormatHintText"
                    Grid.Row="1"
                    Style="{StaticResource HintText}"
@@ -41,8 +41,8 @@
 
         <!-- Save as new copy -->
         <Border Grid.Row="2"
-                Background="{StaticResource GraphiteBrush}"
-                BorderBrush="{StaticResource SlateBrush}"
+                Background="{DynamicResource GraphiteBrush}"
+                BorderBrush="{DynamicResource SlateBrush}"
                 BorderThickness="1"
                 CornerRadius="9"
                 Padding="14,12"
@@ -56,7 +56,7 @@
                     <TextBlock Text="Save as new copy"
                                FontSize="13"
                                FontWeight="SemiBold"
-                               Foreground="{StaticResource PaperBrush}" />
+                               Foreground="{DynamicResource PaperBrush}" />
                     <TextBlock x:Name="CopyHintText"
                                Style="{StaticResource HintText}"
                                Margin="0,3,0,0"
@@ -76,8 +76,8 @@
         <!-- Replace original -->
         <Border x:Name="ReplaceCard"
                 Grid.Row="3"
-                Background="{StaticResource GraphiteBrush}"
-                BorderBrush="{StaticResource SlateBrush}"
+                Background="{DynamicResource GraphiteBrush}"
+                BorderBrush="{DynamicResource SlateBrush}"
                 BorderThickness="1"
                 CornerRadius="9"
                 Padding="14,12"
@@ -91,7 +91,7 @@
                     <TextBlock Text="Replace original"
                                FontSize="13"
                                FontWeight="SemiBold"
-                               Foreground="{StaticResource PaperBrush}" />
+                               Foreground="{DynamicResource PaperBrush}" />
                     <TextBlock x:Name="ReplaceHintText"
                                Style="{StaticResource HintText}"
                                Margin="0,3,0,0"
@@ -102,7 +102,7 @@
                         Grid.Column="1"
                         Content="Replace original"
                         Style="{StaticResource GhostButton}"
-                        Foreground="{StaticResource ErrorBrush}"
+                        Foreground="{DynamicResource ErrorBrush}"
                         MinWidth="128"
                         VerticalAlignment="Center"
                         Click="Replace_Click" />

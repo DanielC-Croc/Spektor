@@ -9,8 +9,8 @@
         MinHeight="560"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
-        Background="{StaticResource ObsidianBrush}"
-        Foreground="{StaticResource FogBrush}"
+        Background="{DynamicResource ObsidianBrush}"
+        Foreground="{DynamicResource FogBrush}"
         FontFamily="{StaticResource BodyFont}"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True"
@@ -29,8 +29,8 @@
         <!-- Settings sidebar: non-clickable group headings (small, dim) above clickable category rows
              (bright, bold). Clicking a row jumps to the matching section and marks it as active. -->
         <Border Grid.Row="0" Grid.Column="0"
-                Background="{StaticResource CarbonBrush}"
-                BorderBrush="{StaticResource SlateBrush}"
+                Background="{DynamicResource CarbonBrush}"
+                BorderBrush="{DynamicResource SlateBrush}"
                 BorderThickness="0,0,1,0"
                 Padding="14,22,10,16">
             <DockPanel>
@@ -39,7 +39,7 @@
                                FontFamily="{StaticResource DisplayFont}"
                                FontSize="22"
                                FontWeight="SemiBold"
-                               Foreground="{StaticResource PaperBrush}" />
+                               Foreground="{DynamicResource PaperBrush}" />
                     <TextBlock Text="Choose a category" Style="{StaticResource HintText}" Margin="0,3,0,0" />
                 </StackPanel>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -412,6 +412,12 @@
                                   Content="Use global media keys (play/pause, stop, next, previous)" />
                         <TextBlock Style="{StaticResource HintText}" Margin="25,4,0,0"
                                    Text="Works while Spektor is in the background. Other apps can hold these keys, so registration is best effort." />
+                        <CheckBox x:Name="AutoPlaylistCheck"
+                                  Style="{StaticResource DarkCheckBox}"
+                                  Margin="0,10,0,0"
+                                  Content="Auto playlist: add a newly opened file when another video is playing" />
+                        <TextBlock Style="{StaticResource HintText}" Margin="25,4,0,0"
+                                   Text="The playing video stays in the queue and the new file starts at once. Previous in the status bar returns to the old video." />
                     </StackPanel>
                 </Border>
 
@@ -425,9 +431,33 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                <TextBlock Style="{StaticResource FieldLabelText}" Text="Theme" />
+                                <TextBlock Style="{StaticResource HintText}" Margin="0,2,0,0"
+                                           Text="Each preset changes the window, panel and text colors, not only the accent. Follow Windows switches between the dark and light palette with the Windows app mode." />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <ComboBox x:Name="ThemePresetBox"
+                                          Style="{StaticResource DarkComboBox}"
+                                          Width="230"
+                                          DisplayMemberPath="Label"
+                                          ToolTip="Theme preset: Midnight, Ember, Tide or Moss" />
+                                <ComboBox x:Name="ThemeModeBox"
+                                          Style="{StaticResource DarkComboBox}"
+                                          Width="160"
+                                          Margin="8,0,0,0"
+                                          DisplayMemberPath="Label"
+                                          ToolTip="Dark, Light, or Follow Windows" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="200" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
                                 <TextBlock Style="{StaticResource FieldLabelText}" Text="Global accent color" />
                                 <TextBlock Style="{StaticResource HintText}" Margin="0,2,0,0"
-                                           Text="Used for selected layers, clip bars, focus borders and active toggles across the app." />
+                                           Text="Used for selected layers, clip bars, focus borders and active toggles across the app. Choosing a preset selects its matching accent; you can still pick any color here." />
                             </StackPanel>
                             <controls:ColorPickerButton x:Name="AccentColorPicker" Grid.Column="1" HorizontalAlignment="Left" Height="32" MinWidth="120" ToolTip="Pick the global accent color" />
                         </Grid>
@@ -591,6 +621,24 @@
                                     Margin="8,0,0,0"
                                     Click="BrowseCaptureFolder_Click" />
                         </Grid>
+                        <TextBlock Style="{StaticResource FieldLabelText}" Text="Export folder" Margin="0,14,0,0" />
+                        <TextBlock Style="{StaticResource HintText}" Margin="0,4,0,8"
+                                   Text="Exports go to exports\ inside this folder. Clips cut in Editor Mode go to clips\. Leave empty to use C:\Videos\Spektor." />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="ExportFolderBox"
+                                     Grid.Column="0"
+                                     Style="{StaticResource DarkTextBox}"
+                                     Tag="Default: C:\Videos\Spektor" />
+                            <Button Grid.Column="1"
+                                    Content="Browse…"
+                                    Style="{StaticResource GhostButton}"
+                                    Margin="8,0,0,0"
+                                    Click="BrowseExportFolder_Click" />
+                        </Grid>
                     </StackPanel>
                 </Border>
 
@@ -684,7 +732,7 @@
                                      Minimum="0"
                                      Maximum="100"
                                      Foreground="{DynamicResource SignalBrush}"
-                                     Background="{StaticResource GraphiteBrush}"
+                                     Background="{DynamicResource GraphiteBrush}"
                                      BorderThickness="0"
                                      Visibility="Collapsed" />
 
@@ -744,7 +792,7 @@
                                                Text="OpenSubtitles password"
                                                Margin="12,0,0,0"
                                                VerticalAlignment="Center"
-                                               Foreground="{StaticResource AshBrush}"
+                                               Foreground="{DynamicResource AshBrush}"
                                                FontSize="12.5"
                                                IsHitTestVisible="False" />
                                 </Grid>
@@ -805,8 +853,8 @@
         </ScrollViewer>
 
         <Border Grid.Row="1" Grid.ColumnSpan="2"
-                Background="{StaticResource CarbonBrush}"
-                BorderBrush="{StaticResource SlateBrush}"
+                Background="{DynamicResource CarbonBrush}"
+                BorderBrush="{DynamicResource SlateBrush}"
                 BorderThickness="0,1,0,0"
                 Padding="24,14">
             <Grid>
@@ -817,7 +865,7 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="ValidationText"
                            Grid.Column="0"
-                           Foreground="{StaticResource ErrorBrush}"
+                           Foreground="{DynamicResource ErrorBrush}"
                            FontSize="12"
                            TextWrapping="Wrap"
                            VerticalAlignment="Center"

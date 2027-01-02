@@ -3162,9 +3162,34 @@ public partial class MainWindow
 
         ClosePopups();
         FocusKeyboardSurface();
+        var wasEditorActive = _editorActive;
         var dialog = new ConverterWindow(_settings.Clone(), request.SourcePath, request) { Owner = this };
+        dialog.BeforeReplaceAsync = async () =>
+        {
+            // Replace original needs the source file unlocked: leave Editor Mode first, then stop mpv.
+            if (_editorActive || _editor is not null)
+            {
+                var left = await ExitEditorAsync(restorePlayer: true);
+                if (!left)
+                {
+                    return false;
+                }
+            }
+
+            if (_session.HasMedia || _session.IsLoadingMedia)
+            {
+                await _session.StopAsync();
+            }
+
+            return true;
+        };
         dialog.ShowDialog();
-        if (_editorActive)
+        if (dialog.OriginalReplaced && dialog.ReplacedPath is { } replacedPath &&
+            string.Equals(replacedPath, request.SourcePath, StringComparison.OrdinalIgnoreCase))
+        {
+            _ = ReopenAfterReplaceAsync(replacedPath, wasEditorActive);
+        }
+        else if (_editorActive)
         {
             RefreshEditorUi();
             if (_editor is not null)
@@ -3174,6 +3199,33 @@ public partial class MainWindow
         }
 
         FocusKeyboardSurface();
+    }
+
+    /// <summary>Opens the freshly replaced original file again after a replace-original clip export.</summary>
+    private async Task ReopenAfterReplaceAsync(string path, bool enterEditor)
+    {
+        try
+        {
+            if (!File.Exists(path) || _isClosing || _editorBusy)
+            {
+                return;
+            }
+
+            if (enterEditor)
+            {
+                await EnterEditorOnNewFileAsync(path);
+            }
+            else
+            {
+                await PlayInputsAsync(new[] { path }, CurrentHeaders(), resetHeadersAfterSubmit: true);
+            }
+
+            ShowToast("Original replaced: " + Path.GetFileName(path), 6);
+        }
+        catch (Exception ex) when (ex is IOException or TimeoutException or InvalidOperationException or ObjectDisposedException or MediaResolutionException or PlaybackInputException or BinaryMissingException or DrmProtectedException)
+        {
+            ShowToast("The replaced file could not be reopened: " + Shorten(ex.Message, 120), 8);
+        }
     }
 
     private async void EditorPlayPauseButton_Click(object sender, RoutedEventArgs e)
@@ -3366,10 +3418,41 @@ public partial class MainWindow
 
     private void ApplyAccentColor()
     {
-        ThemeAccent.Apply(ThemeAccent.Parse(_settings.AccentColor));
+        // ThemeManager.Apply raises Changed, which calls OnThemeManagerChanged -> RefreshThemePaint.
+        ThemeManager.Apply(_settings.ThemePreset, _settings.ThemeMode, _settings.AccentColor);
+    }
+
+    private void OnThemeManagerChanged()
+    {
+        if (_isClosing)
+        {
+            return;
+        }
+
+        RefreshThemePaint();
+    }
+
+    /// <summary>Pushes the active palette and accent into custom-drawn controls and the native title bar.
+    /// Runs on every theme change, including the live preview in Settings.</summary>
+    private void RefreshThemePaint()
+    {
         EditorTimeline?.SetAccent(ThemeAccent.Current);
         Timeline?.ApplyAccent(ThemeAccent.Current);
         CropOverlayControl?.ApplyAccent(ThemeAccent.Current);
+        RefreshCustomPaint();
+        WindowAppearance.ApplyTitleBar(this);
+    }
+
+    /// <summary>Custom-drawn controls keep their own brushes; invalidate them after a theme or accent change.</summary>
+    private void RefreshCustomPaint()
+    {
+        Timeline?.InvalidateVisual();
+        BufferBar?.InvalidateVisual();
+        SubtitleLaneControl?.InvalidateVisual();
+        StoryboardStrip?.InvalidateVisual();
+        CropOverlayControl?.InvalidateVisual();
+        EditorTimeline?.InvalidateVisual();
+        QueueSidebarList?.InvalidateVisual();
     }
 
     private void EditorSidePanelResizeGrip_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

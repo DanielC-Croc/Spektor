@@ -2090,7 +2090,7 @@ public partial class ImageEditorWindow : Window
                 AddExtension = true,
                 OverwritePrompt = true,
                 FileName = originalName + "_edited" + extension,
-                InitialDirectory = Path.GetDirectoryName(_sourcePath) ?? ""
+                InitialDirectory = ExportPaths.ExportsDirectory(_settings.ExportFolder)
             };
             if (dialog.ShowDialog(this) != true || string.IsNullOrWhiteSpace(dialog.FileName))
             {

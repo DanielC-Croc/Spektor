@@ -11,8 +11,22 @@ public sealed class StoryboardStrip : FrameworkElement
     public const double PreferredHeight = 36.0;
     private const double Gap = 1.0;
 
-    private static readonly SolidColorBrush TileBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x16, 0x1A, 0x20)));
-    private static readonly SolidColorBrush TileEdgeBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x25, 0x2A, 0x33)));
+    private static SolidColorBrush TileBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x16, 0x1A, 0x20)));
+    private static SolidColorBrush TileEdgeBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x25, 0x2A, 0x33)));
+
+    static StoryboardStrip()
+    {
+        ApplyPalette();
+        ThemeManager.Changed += ApplyPalette;
+    }
+
+    /// <summary>Reads the active theme colors for the storyboard tiles.</summary>
+    public static void ApplyPalette()
+    {
+        var palette = ThemeManager.Palette;
+        TileBrush = Freeze(new SolidColorBrush(palette.Graphite));
+        TileEdgeBrush = Freeze(new SolidColorBrush(palette.Slate));
+    }
 
     private IReadOnlyList<StoryboardTile> _tiles = Array.Empty<StoryboardTile>();
     private readonly Dictionary<int, ImageSource> _frames = new();

@@ -131,7 +131,8 @@ public static partial class VideoConverter
         ConversionContainerOption container,
         int number,
         string outputPath,
-        string tempPath)
+        string tempPath,
+        bool replaceOutput = false)
     {
         var baseOptions = decision.Base;
         var start = decision.StartSeconds;
@@ -450,6 +451,8 @@ public static partial class VideoConverter
                 HasVideo = probe.HasVideo,
                 HasAudio = probe.HasAudio || audioMixed,
                 ComposedLayerCount = composedCount,
+                ReplaceOutput = replaceOutput,
+                ReplaceTargetPath = replaceOutput ? sourcePath : null,
                 WorkingDirectory = folder,
                 CleanupPaths = cleanup
             };

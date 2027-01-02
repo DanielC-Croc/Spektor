@@ -19,7 +19,9 @@ public enum ConversionContainer
     Mp4,
     Mkv,
     WebM,
-    Mov
+    Mov,
+    Gif,
+    AnimatedWebP
 }
 
 public enum VideoCodecChoice
@@ -49,7 +51,9 @@ public sealed record ConversionContainerOption(ConversionContainer Container, st
         new ConversionContainerOption(ConversionContainer.Mp4, "MP4", ".mp4", "mp4"),
         new ConversionContainerOption(ConversionContainer.Mkv, "MKV", ".mkv", "matroska"),
         new ConversionContainerOption(ConversionContainer.WebM, "WebM", ".webm", "webm"),
-        new ConversionContainerOption(ConversionContainer.Mov, "MOV", ".mov", "mov")
+        new ConversionContainerOption(ConversionContainer.Mov, "MOV", ".mov", "mov"),
+        new ConversionContainerOption(ConversionContainer.Gif, "GIF (animated)", ".gif", "gif"),
+        new ConversionContainerOption(ConversionContainer.AnimatedWebP, "Animated WebP", ".webp", "webp")
     };
 
     public static ConversionContainerOption For(ConversionContainer container) =>
@@ -143,6 +147,7 @@ public sealed record ExportOptions(
 
     public static IReadOnlyList<VideoCodecChoice> AllowedVideoCodecs(ConversionContainer container) => container switch
     {
+        ConversionContainer.Gif or ConversionContainer.AnimatedWebP => new[] { VideoCodecChoice.Auto },
         ConversionContainer.WebM => new[] { VideoCodecChoice.Auto, VideoCodecChoice.Copy, VideoCodecChoice.Vp9, VideoCodecChoice.Av1 },
         ConversionContainer.Mkv => new[] { VideoCodecChoice.Auto, VideoCodecChoice.Copy, VideoCodecChoice.H264, VideoCodecChoice.H265, VideoCodecChoice.Vp9, VideoCodecChoice.Av1 },
         ConversionContainer.Mov => new[] { VideoCodecChoice.Auto, VideoCodecChoice.Copy, VideoCodecChoice.H264, VideoCodecChoice.H265 },
@@ -151,6 +156,7 @@ public sealed record ExportOptions(
 
     public static IReadOnlyList<AudioCodecChoice> AllowedAudioCodecs(ConversionContainer container) => container switch
     {
+        ConversionContainer.Gif or ConversionContainer.AnimatedWebP => new[] { AudioCodecChoice.Auto },
         ConversionContainer.WebM => new[] { AudioCodecChoice.Auto, AudioCodecChoice.Copy, AudioCodecChoice.Opus },
         ConversionContainer.Mkv => new[] { AudioCodecChoice.Auto, AudioCodecChoice.Copy, AudioCodecChoice.Aac, AudioCodecChoice.Opus, AudioCodecChoice.Mp3, AudioCodecChoice.Flac },
         _ => new[] { AudioCodecChoice.Auto, AudioCodecChoice.Copy, AudioCodecChoice.Aac, AudioCodecChoice.Mp3 }
@@ -237,6 +243,12 @@ public sealed class ConversionPlan
 
     /// <summary>Folder used as ffmpeg's working directory (for sidecar text files); null uses the ffmpeg folder.</summary>
     public string? WorkingDirectory { get; init; }
+
+    /// <summary>True when the export replaces the original source file instead of writing a new file.</summary>
+    public bool ReplaceOutput { get; init; }
+
+    /// <summary>The file that is replaced when ReplaceOutput is true (the original source path).</summary>
+    public string? ReplaceTargetPath { get; init; }
 
     /// <summary>Sidecar files (text layer content) removed after the export finishes or is cancelled.</summary>
     public IReadOnlyList<string> CleanupPaths { get; init; } = Array.Empty<string>();
@@ -852,10 +864,16 @@ public static partial class VideoConverter
 
         options = options.Normalize();
         var container = ConversionContainerOption.For(options.Container);
+        var animated = IsAnimatedImage(options.Container);
         var sourcePath = Path.GetFullPath(inputPath);
         if (!File.Exists(sourcePath))
         {
             throw new ConversionException("The source file was not found.");
+        }
+
+        if (animated && !probe.HasVideo)
+        {
+            throw new ConversionException("GIF and animated WebP need a video source.");
         }
 
         var folder = string.IsNullOrWhiteSpace(outputFolder)
@@ -913,7 +931,7 @@ public static partial class VideoConverter
             args.Add("0:" + videoIndex.ToString(CultureInfo.InvariantCulture));
         }
 
-        if (probe.HasAudio)
+        if (probe.HasAudio && !animated)
         {
             var audioIndex = probe.AudioStreamIndex ?? 0;
             args.Add("-map");
@@ -927,7 +945,17 @@ public static partial class VideoConverter
 
         if (probe.HasVideo)
         {
-            if (videoCopy)
+            if (animated)
+            {
+                var filters = new List<string>();
+                if (needsScale && options.MaxHeight is { } cap)
+                {
+                    filters.Add($"scale=w=-2:h='min(ih,{cap})'");
+                }
+
+                AppendAnimationEncoderArguments(args, options.Container, filters, options.Compression, options.FrameRate ?? 15);
+            }
+            else if (videoCopy)
             {
                 args.Add("-c:v");
                 args.Add("copy");
@@ -956,7 +984,7 @@ public static partial class VideoConverter
             }
         }
 
-        if (probe.HasAudio)
+        if (probe.HasAudio && !animated)
         {
             if (audioCopy)
             {
@@ -969,7 +997,7 @@ public static partial class VideoConverter
             }
         }
 
-        AppendFrameRateOutputArguments(args, options, probe.HasVideo);
+        AppendFrameRateOutputArguments(args, options, probe.HasVideo && !animated);
 
         if (options.Container is ConversionContainer.Mp4 or ConversionContainer.Mov)
         {
@@ -989,12 +1017,12 @@ public static partial class VideoConverter
             OutputPath = outputPath,
             TempOutputPath = tempPath,
             Arguments = args,
-            VideoCopied = videoCopy,
-            AudioCopied = audioCopy,
-            VideoScaled = needsScale && !videoCopy,
+            VideoCopied = animated ? false : videoCopy,
+            AudioCopied = animated ? false : audioCopy,
+            VideoScaled = needsScale && !videoCopy && !animated,
             DurationSeconds = probe.DurationSeconds,
             HasVideo = probe.HasVideo,
-            HasAudio = probe.HasAudio
+            HasAudio = animated ? false : probe.HasAudio
         };
     }
 
@@ -1008,6 +1036,11 @@ public static partial class VideoConverter
     public const string FrameRateCopyFallbackNotice = "Changing the frame rate needs re-encoding; Copy falls back to the default encoder.";
     public const string CodecCopyFallbackNotice = "Copy does not fit this file type for the source video; Copy falls back to the default encoder.";
     public const string AudioOnlyNotice = "This file has no video. The clip exports audio only.";
+    public const string AnimationNotice = "GIF and animated WebP are re-encoded frame by frame (15 fps by default, or the chosen frame rate). The sound track is not included.";
+    public const string AnimationLayersError = "GIF and animated WebP clips cannot include timeline layers. Choose MP4, MKV, WebM or MOV for layered clips.";
+
+    public static bool IsAnimatedImage(ConversionContainer container) =>
+        container is ConversionContainer.Gif or ConversionContainer.AnimatedWebP;
 
     /// <summary>
     /// Plans one clip export from the same source file without changing the source. Video is re-encoded by
@@ -1020,7 +1053,8 @@ public static partial class VideoConverter
         MediaProbeInfo probe,
         string inputPath,
         string? outputFolder,
-        int clipNumber)
+        int clipNumber,
+        bool replaceOriginal = false)
     {
         if (options is null)
         {
@@ -1075,12 +1109,34 @@ public static partial class VideoConverter
         var exportBase = string.Create(CultureInfo.InvariantCulture, $"{baseName}_CLIP{number}_EXP");
         var (outputPath, tempPath) = AllocateOutputPath(folder, exportBase, container.Extension, sourcePath);
 
+        var animated = IsAnimatedImage(baseOptions.Container);
+        if (animated && !probe.HasVideo)
+        {
+            throw new ConversionException("GIF and animated WebP need a video source.");
+        }
+
+        if (replaceOriginal)
+        {
+            if (!string.Equals(Path.GetExtension(sourcePath), container.Extension, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ConversionException("Replacing the original needs the same file type as the source file. Choose " + container.Label + " only for a " + container.Extension + " source.");
+            }
+
+            outputPath = sourcePath;
+            tempPath = AllocateReplaceTempPath(sourcePath);
+        }
+
         var layerTimelineStart = options.TimelineStartSeconds ?? decision.StartSeconds;
         var layerTimelineEnd = layerTimelineStart + (decision.EndSeconds - decision.StartSeconds);
         var activeLayers = ClipLayerComposer.ActiveLayers(options.Layers, layerTimelineStart, layerTimelineEnd, probe.HasVideo);
         if (activeLayers.Count > 0)
         {
-            return CreateComposedClipPlan(options, probe, decision, activeLayers, sourcePath, folder, container, number, outputPath, tempPath);
+            if (animated)
+            {
+                throw new ConversionException(AnimationLayersError);
+            }
+
+            return CreateComposedClipPlan(options, probe, decision, activeLayers, sourcePath, folder, container, number, outputPath, tempPath, replaceOriginal);
         }
 
         var args = new List<string>
@@ -1102,7 +1158,25 @@ public static partial class VideoConverter
 
         if (probe.HasVideo)
         {
-            if (filter?.FilterComplex is { Length: > 0 } complex)
+            if (animated)
+            {
+                if (filter?.FilterComplex is { Length: > 0 } complex)
+                {
+                    args.Add("-filter_complex");
+                    args.Add(BuildAnimationComplex(complex, baseOptions.Container, baseOptions.Compression, baseOptions.FrameRate ?? 15));
+                    args.Add("-map");
+                    args.Add("[outv]");
+                    AppendAnimationEncoderArguments(args, baseOptions.Container, null, baseOptions.Compression, baseOptions.FrameRate ?? 15);
+                }
+                else
+                {
+                    args.Add("-map");
+                    args.Add("0:" + videoIndex);
+                    var preFilters = string.IsNullOrWhiteSpace(filter?.Vf) ? Array.Empty<string>() : filter!.Vf!.Split(',');
+                    AppendAnimationEncoderArguments(args, baseOptions.Container, preFilters, baseOptions.Compression, baseOptions.FrameRate ?? 15);
+                }
+            }
+            else if (filter?.FilterComplex is { Length: > 0 } complex)
             {
                 args.Add("-filter_complex");
                 args.Add(complex);
@@ -1121,7 +1195,7 @@ public static partial class VideoConverter
             }
         }
 
-        if (probe.HasAudio)
+        if (probe.HasAudio && !animated)
         {
             args.Add("-map");
             args.Add("0:" + audioIndex);
@@ -1132,13 +1206,13 @@ public static partial class VideoConverter
         args.Add("-map_metadata");
         args.Add("0");
 
-        if (decision.VideoCopy || decision.AudioCopy)
+        if (!animated && (decision.VideoCopy || decision.AudioCopy))
         {
             args.Add("-avoid_negative_ts");
             args.Add("make_zero");
         }
 
-        if (probe.HasVideo)
+        if (probe.HasVideo && !animated)
         {
             if (decision.VideoCopy)
             {
@@ -1151,7 +1225,7 @@ public static partial class VideoConverter
             }
         }
 
-        if (probe.HasAudio)
+        if (probe.HasAudio && !animated)
         {
             if (decision.AudioCopy)
             {
@@ -1164,7 +1238,7 @@ public static partial class VideoConverter
             }
         }
 
-        AppendFrameRateOutputArguments(args, baseOptions, probe.HasVideo);
+        AppendFrameRateOutputArguments(args, baseOptions, probe.HasVideo && !animated);
 
         if (baseOptions.Container is ConversionContainer.Mp4 or ConversionContainer.Mov)
         {
@@ -1184,12 +1258,12 @@ public static partial class VideoConverter
             OutputPath = outputPath,
             TempOutputPath = tempPath,
             Arguments = args,
-            VideoCopied = decision.VideoCopy,
-            AudioCopied = decision.AudioCopy,
+            VideoCopied = animated ? false : decision.VideoCopy,
+            AudioCopied = animated ? false : decision.AudioCopy,
             VideoScaled = decision.Scaled,
             DurationSeconds = decision.DurationSeconds,
             IsClip = true,
-            CopyFallback = decision.CopyFallback,
+            CopyFallback = animated ? false : decision.CopyFallback,
             ClipNumber = number,
             TrimStartSeconds = decision.StartSeconds,
             TrimDurationSeconds = decision.DurationSeconds,
@@ -1198,7 +1272,9 @@ public static partial class VideoConverter
             Crop = decision.Crop,
             Cropped = decision.Cropped,
             HasVideo = probe.HasVideo,
-            HasAudio = probe.HasAudio
+            HasAudio = animated ? false : probe.HasAudio,
+            ReplaceOutput = replaceOriginal,
+            ReplaceTargetPath = replaceOriginal ? sourcePath : null
         };
     }
 
@@ -1206,6 +1282,11 @@ public static partial class VideoConverter
     public static string ClipNotice(ExportOptions options, CropSettings crop, MediaProbeInfo probe)
     {
         var normalized = (options ?? ExportOptions.Default).Normalize();
+        if (IsAnimatedImage(normalized.Container))
+        {
+            return AnimationNotice;
+        }
+
         if (probe is null || !probe.HasVideo)
         {
             return AudioOnlyNotice;
@@ -1241,6 +1322,13 @@ public static partial class VideoConverter
         if (plan is null)
         {
             return "";
+        }
+
+        if (IsAnimatedImage(plan.Container.Container))
+        {
+            var label = plan.Container.Container == ConversionContainer.Gif ? "GIF" : "animated WebP";
+            var extra = plan.Cropped || plan.VideoScaled ? $" ({plan.OutputWidth}×{plan.OutputHeight})" : "";
+            return $"{label} re-encoded{extra} · no sound";
         }
 
         var parts = new List<string>(2);
@@ -1291,6 +1379,11 @@ public static partial class VideoConverter
     public static EstimatedExportSize? EstimateClipSize(ClipExportOptions options, MediaProbeInfo probe)
     {
         if (options is null || probe is null)
+        {
+            return null;
+        }
+
+        if (IsAnimatedImage((options.Base ?? ExportOptions.Default).Container))
         {
             return null;
         }
@@ -1519,7 +1612,7 @@ public static partial class VideoConverter
 
         var sourceAudio = NormalizeCodec(probe.AudioCodec);
         var audioChoice = baseOptions.AudioCodec == AudioCodecChoice.Auto ? defaultAudio : baseOptions.AudioCodec;
-        var audioCopy = probe.HasAudio &&
+        var audioCopy = !IsAnimatedImage(baseOptions.Container) && probe.HasAudio &&
                         ((baseOptions.AudioCodec == AudioCodecChoice.Auto && AudioCodecAutoCopies(sourceAudio, baseOptions.Container)) ||
                          (audioChoice == AudioCodecChoice.Copy && AudioCodecFitsContainer(sourceAudio, baseOptions.Container)));
         var audioEncoder = audioCopy ? defaultAudio : (audioChoice == AudioCodecChoice.Copy ? defaultAudio : audioChoice);
@@ -1572,6 +1665,94 @@ public static partial class VideoConverter
 
     private static string FormatSeconds(double seconds) =>
         Math.Round(Math.Max(0, seconds), 3, MidpointRounding.AwayFromZero).ToString("0.###", CultureInfo.InvariantCulture);
+
+    /// <summary>Temp file in the source folder for an export that replaces the original file.</summary>
+    private static string AllocateReplaceTempPath(string sourcePath)
+    {
+        var folder = Path.GetDirectoryName(sourcePath) ?? "";
+        var baseName = Path.GetFileName(sourcePath);
+        for (var index = 0; index <= 999; index++)
+        {
+            var suffix = index == 0 ? "" : $" ({index})";
+            var candidate = Path.Combine(folder, $".{baseName}.spektor-replace{suffix}.part");
+            if (!File.Exists(candidate) && !Directory.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return Path.Combine(folder, $".{baseName}.spektor-replace-{Guid.NewGuid():N}.part");
+    }
+
+    private static int GifPaletteColors(int compression) => compression >= 70 ? 96 : compression >= 40 ? 160 : 256;
+
+    private static string AnimationPaletteStage(ConversionContainer container, int compression) =>
+        container == ConversionContainer.Gif
+            ? $"split[s0][s1];[s0]palettegen=max_colors={GifPaletteColors(compression).ToString(CultureInfo.InvariantCulture)}:stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=5"
+            : "";
+
+    /// <summary>Adds the frame rate and GIF palette stage to an existing filter_complex graph that ends in [outv].</summary>
+    private static string BuildAnimationComplex(string complex, ConversionContainer container, int compression, int fps)
+    {
+        const string outLabel = "[outv]";
+        var body = complex.EndsWith(outLabel, StringComparison.Ordinal) ? complex[..^outLabel.Length] : complex;
+        var fpsText = fps.ToString(CultureInfo.InvariantCulture);
+        return container == ConversionContainer.Gif
+            ? $"{body}[basev];[basev]fps={fpsText},{AnimationPaletteStage(container, compression)}[outv]"
+            : $"{body}[basev];[basev]fps={fpsText}[outv]";
+    }
+
+    /// <summary>
+    /// GIF or animated WebP output. <paramref name="preFilters"/> is the simple -vf chain before the fps and palette
+    /// stage; pass null when the filter_complex graph already includes them (see BuildAnimationComplex).
+    /// </summary>
+    private static void AppendAnimationEncoderArguments(
+        List<string> args,
+        ConversionContainer container,
+        IReadOnlyList<string>? preFilters,
+        int compression,
+        int fps)
+    {
+        if (preFilters is not null)
+        {
+            var chain = new List<string>(preFilters);
+            if (!chain.Any(f => f.StartsWith("fps=", StringComparison.Ordinal)))
+            {
+                chain.Add($"fps={fps.ToString(CultureInfo.InvariantCulture)}");
+            }
+
+            var joined = string.Join(",", chain);
+            if (container == ConversionContainer.Gif)
+            {
+                joined += "," + AnimationPaletteStage(container, compression);
+            }
+
+            args.Add("-vf");
+            args.Add(joined);
+        }
+
+        if (container == ConversionContainer.Gif)
+        {
+            args.Add("-c:v");
+            args.Add("gif");
+            args.Add("-loop");
+            args.Add("0");
+        }
+        else
+        {
+            var quality = Math.Clamp(95 - (int)Math.Round(0.65 * Math.Clamp(compression, 0, 100)), 20, 95);
+            args.Add("-c:v");
+            args.Add("libwebp_anim");
+            args.Add("-lossless");
+            args.Add("0");
+            args.Add("-q:v");
+            args.Add(quality.ToString(CultureInfo.InvariantCulture));
+            args.Add("-loop");
+            args.Add("0");
+        }
+
+        args.Add("-an");
+    }
 
     private static (string OutputPath, string TempPath) AllocateOutputPath(string folder, string exportBase, string extension, string sourcePath)
     {
@@ -1704,6 +1885,12 @@ public static partial class VideoConverter
             <= 85 => "Small file",
             _ => "Smallest file"
         };
+        if (IsAnimatedImage(normalized.Container))
+        {
+            return normalized.Container == ConversionContainer.Gif
+                ? $"{label} · GIF palette {GifPaletteColors(value)} colors · 15 fps for Keep source"
+                : $"{label} · WebP quality {Math.Clamp(95 - (int)Math.Round(0.65 * value), 20, 95)} · 15 fps for Keep source";
+        }
         var codec = normalized.VideoCodec is VideoCodecChoice.Auto or VideoCodecChoice.Copy
             ? ExportOptions.DefaultVideoEncoder(normalized.Container)
             : normalized.VideoCodec;
@@ -1737,6 +1924,13 @@ public static partial class VideoConverter
     private static EncodingDecision DecideEncoding(ExportOptions options, MediaProbeInfo probe)
     {
         options = options.Normalize();
+        if (IsAnimatedImage(options.Container))
+        {
+            var animatedScale = probe.HasVideo && options.MaxHeight is { } animHeight &&
+                                probe.VideoHeight is { } animSourceHeight && animSourceHeight > animHeight;
+            return new EncodingDecision(false, VideoCodecChoice.H264, animatedScale, animatedScale ? options.MaxHeight : null, false, AudioCodecChoice.Aac, 0, "23");
+        }
+
         var defaultVideo = ExportOptions.DefaultVideoEncoder(options.Container);
         var defaultAudio = ExportOptions.DefaultAudioEncoder(options.Container);
         var sourceVideo = NormalizeCodec(probe.VideoCodec);
@@ -1797,6 +1991,11 @@ public static partial class VideoConverter
 
         var duration = rawDuration;
         var normalized = options.Normalize();
+        if (IsAnimatedImage(normalized.Container))
+        {
+            return null;
+        }
+
         var decision = DecideEncoding(normalized, probe);
 
         double videoBits = 0;
@@ -2111,14 +2310,23 @@ public static partial class VideoConverter
                 throw new ConversionException("ffmpeg finished but wrote no output file.");
             }
 
-            try
+            if (plan.ReplaceOutput)
             {
-                File.Move(plan.TempOutputPath, plan.OutputPath, overwrite: false);
+                var target = plan.ReplaceTargetPath ?? plan.OutputPath;
+                ReplaceOriginalFile(plan.TempOutputPath, target);
                 moved = true;
             }
-            catch (IOException ex) when (File.Exists(plan.OutputPath))
+            else
             {
-                throw new ConversionException("The output file already exists. Nothing was overwritten.", ex);
+                try
+                {
+                    File.Move(plan.TempOutputPath, plan.OutputPath, overwrite: false);
+                    moved = true;
+                }
+                catch (IOException ex) when (File.Exists(plan.OutputPath))
+                {
+                    throw new ConversionException("The output file already exists. Nothing was overwritten.", ex);
+                }
             }
 
             progress?.Report(new ConversionProgress(
@@ -2137,6 +2345,38 @@ public static partial class VideoConverter
             foreach (var cleanupPath in plan.CleanupPaths)
             {
                 TryDeleteFile(cleanupPath);
+            }
+        }
+    }
+
+    /// <summary>Swaps the finished temp file over the original file. The temp file is in the same folder.</summary>
+    private static void ReplaceOriginalFile(string tempPath, string targetPath)
+    {
+        try
+        {
+            if (File.Exists(targetPath))
+            {
+                File.Replace(tempPath, targetPath, destinationBackupFileName: null, ignoreMetadataErrors: true);
+            }
+            else
+            {
+                File.Move(tempPath, targetPath, overwrite: true);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            if (!File.Exists(tempPath))
+            {
+                throw new ConversionException("The original file could not be replaced. " + ex.Message, ex);
+            }
+
+            try
+            {
+                File.Move(tempPath, targetPath, overwrite: true);
+            }
+            catch (Exception moveEx) when (moveEx is IOException or UnauthorizedAccessException)
+            {
+                throw new ConversionException("The original file could not be replaced. It may be in use by playback or another app, or it may be read-only. Stop playback and try again. " + moveEx.Message, moveEx);
             }
         }
     }

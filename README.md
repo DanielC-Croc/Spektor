@@ -10,12 +10,16 @@ with `yt-dlp.exe`. There is no Electron, WebView2 or browser engine.
 
 ## Features
 
-- **Local playback**: open any file type mpv plays, drag in files or folders, and queue items in the Library window.
+- **Local playback**: open any file type mpv plays, drag in files or folders, use **Open a folder** to play a whole folder, and queue items in the Library window. Auto playlist adds a newly opened file to the current queue so **Previous** and **Next** arrows in the status strip step through it.
+- **Themes**: four presets (Midnight, Ember, Tide, Moss), each with a dark and light palette, plus Follow Windows. The accent color is still adjustable.
+- **Paste media**: `Ctrl+V` opens a copied image in the image viewer, opens copied files like a drop, or plays copied link or path text.
 - **Links**: paste a video page, direct stream or playlist link. Spektor resolves it with yt-dlp and plays it in mpv. Standard playback does not download a file.
 - **Editor Mode**: crops, clips, layered video/audio/text, live preview and ffmpeg clip export.
 - **Image viewer and editor**: zoom, pan, scrollbars, SVG viewing, fullscreen and a queue; crop, rotate, flip, resize, color, annotations, watermark, saved projects and PNG/JPEG/WebP export.
-- **Export**: MP4, MKV, WebM and MOV with codec, resolution, frame rate and compression choices, presets and batch export. Needs `ffmpeg.exe`.
-- **Player tools**: resume and recent items, A-B loop, chapters, `.m3u` playlists, screenshots, hover frame previews, storyboard, mini-player, fullscreen, global media keys.
+- **Export**: MP4, MKV, WebM, MOV, GIF and animated WebP with codec, resolution, frame rate and compression choices, presets, batch export and an optional side-by-side **Compare export** window. Exports go to `C:\Videos\Spektor\exports`; Editor Mode clips go to `C:\Videos\Spektor\clips`. Needs `ffmpeg.exe`.
+- **Replace original**: Editor Mode clip export can swap the result over the original video file instead of making a new one (single clip, MP4/MKV/WebM/MOV).
+- **Batch image convert**: convert and resize many images to PNG, JPEG or WebP from the image viewer.
+- **Player tools**: resume and recent items, A-B loop, chapters, `.m3u` playlists, taskbar jump list, screenshots, hover frame previews, storyboard, mini-player, fullscreen, global media keys.
 - **Subtitles**: site subtitles, OpenSubtitles search (your own API key), and optional speech captions through whisper.cpp.
 - **Details**: read and edit media metadata.
 - **Library**: capture-folder thumbnails.
@@ -31,9 +35,9 @@ Get the latest release from the [Releases page](../../releases/latest).
 
 | File | Use |
 | --- | --- |
-| `Spektor-1.2.0_setup.exe` | Recommended. Installs for the current Windows user only. No admin rights needed. Adds Start Menu and desktop shortcuts. Updates itself when a new release is out, and keeps `mpv.exe` and `yt-dlp.exe` up to date. |
-| `Spektor-1.2.0_portable.exe` | Single file. First run unpacks the app into a `Spektor-1.2.0` folder next to the exe and starts it. No install and no registry entries. |
-| `Spektor-1.2.0-win-x64.zip` | Plain folder with `Spektor.exe` and `bin\`. Extract and run. |
+| `Spektor-1.3.0_setup.exe` | Recommended. Installs for the current Windows user only. No admin rights needed. Adds Start Menu and desktop shortcuts. Updates itself when a new release is out, and keeps `mpv.exe` and `yt-dlp.exe` up to date. |
+| `Spektor-1.3.0_portable.exe` | Single file. First run unpacks the app into a `Spektor-1.3.0` folder next to the exe and starts it. No install and no registry entries. |
+| `Spektor-1.3.0-win-x64.zip` | Plain folder with `Spektor.exe` and `bin\`. Extract and run. |
 
 All three include the .NET 8 runtime, `mpv.exe` v0.42.0-269-gafd386480 (shinchiro build, built 2026-12-10)
 and `yt-dlp.exe` 2026.12.12. Nothing else is needed for playback or links.
@@ -93,7 +97,7 @@ You can also keep the two files anywhere and set their paths in Settings, under 
 ## Quick start
 
 1. Run `Spektor.exe`.
-2. Drop a video on the window, press `Ctrl+O`, or paste a link with `Ctrl+V`.
+2. Drop a video on the window, press `Ctrl+O`, or paste a link, image or file with `Ctrl+V`.
 3. `Space` plays and pauses, `F` toggles fullscreen, the arrow keys skip and change volume, and `?` shows all keys.
 
 ## Privacy
@@ -105,7 +109,8 @@ GitHub (Spektor releases, `mpv.exe` and `yt-dlp.exe`, when auto-update is on or 
 in Settings), the ffmpeg download from gyan.dev when you click **Install to bin folder** in the Install tools
 guide, and features you turn on: OpenSubtitles search and login with your own key, and the whisper model
 download from Hugging Face. Settings, recent items, resume positions, logs and saved editor projects stay on your
-PC under `%LOCALAPPDATA%\Spektor`. When you delete a local video in the app, the file moves to
+PC under `%LOCALAPPDATA%\Spektor`. Images pasted from the clipboard are saved under `%LOCALAPPDATA%\Spektor\pasted`.
+When you delete a local video in the app, the file moves to
 `%LOCALAPPDATA%\Spektor\trash` and is deleted for good when the 8-second undo window ends.
 
 ## Build from source

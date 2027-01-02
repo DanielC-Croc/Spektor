@@ -54,9 +54,9 @@ public partial class App : Application
         }
 
         _singleInstanceGuard = guard;
-        // Apply the saved accent color before any window is built so every DynamicResource starts correct.
+        // Apply the saved theme and accent before any window is built so every DynamicResource starts correct.
         var startupSettings = SettingsService.LoadForStartup();
-        ThemeAccent.Apply(ThemeAccent.Parse(startupSettings.AccentColor));
+        ThemeManager.ApplyFromSettings(startupSettings);
 
         // Image-only launches open the viewer directly, without a video player behind it.
         var editorIntent = args.Any(a => string.Equals(a, "--editor", StringComparison.OrdinalIgnoreCase));

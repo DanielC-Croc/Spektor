@@ -925,10 +925,10 @@ public partial class LibraryWindow : Window
         };
 
         var firstLocal = items.FirstOrDefault(i => i.IsLocal && !string.IsNullOrWhiteSpace(i.Location));
-        var startFolder = "";
-        if (firstLocal is not null)
+        var startFolder = ExportPaths.EnsureExports(_settings.ExportFolder) ?? "";
+        if (string.IsNullOrEmpty(startFolder) || !Directory.Exists(startFolder))
         {
-            startFolder = Path.GetDirectoryName(firstLocal.Location) ?? "";
+            startFolder = firstLocal is not null ? Path.GetDirectoryName(firstLocal.Location) ?? "" : "";
         }
 
         if (string.IsNullOrEmpty(startFolder) || !Directory.Exists(startFolder))

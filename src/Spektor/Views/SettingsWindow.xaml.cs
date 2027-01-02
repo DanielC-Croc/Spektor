@@ -27,6 +27,10 @@ public partial class SettingsWindow : Window
     private bool _settingsNavReady;
     private string? _activeSectionName;
     private bool _scrollHighlightLocked;
+    private bool _themePreviewReady;
+
+    private sealed record ThemeOption(string Id, string Label);
+    private sealed record ThemeModeOption(string Value, string Label);
 
     public SettingsWindow(AppSettings current)
     {
@@ -130,6 +134,31 @@ public partial class SettingsWindow : Window
         UpdateSpeechSetupStatus();
 
         AccentColorPicker.SelectedColor = ThemeAccent.Parse(current.AccentColor);
+        var presetOptions = ThemeManager.Presets.Select(p => new ThemeOption(p.Id, p.Name + " · " + p.Summary)).ToList();
+        ThemePresetBox.ItemsSource = presetOptions;
+        ThemePresetBox.SelectedItem = presetOptions.FirstOrDefault(o => o.Id == ThemeManager.NormalizePreset(current.ThemePreset)) ?? presetOptions[0];
+        var modeOptions = new[]
+        {
+            new ThemeModeOption("Dark", "Dark"),
+            new ThemeModeOption("Light", "Light"),
+            new ThemeModeOption(ThemeManager.FollowWindowsMode, "Follow Windows")
+        };
+        ThemeModeBox.ItemsSource = modeOptions;
+        ThemeModeBox.SelectedItem = modeOptions.FirstOrDefault(o => o.Value == ThemeManager.NormalizeMode(current.ThemeMode)) ?? modeOptions[0];
+        ExportFolderBox.Text = current.ExportFolder;
+        AutoPlaylistCheck.IsChecked = current.AutoPlaylist;
+        _themePreviewReady = true;
+        ThemePresetBox.SelectionChanged += ThemePresetBox_SelectionChanged;
+        ThemeModeBox.SelectionChanged += ThemeModeBox_SelectionChanged;
+        AccentColorPicker.ColorChanged += AccentColorPicker_ColorChanged;
+        Closed += (_, _) =>
+        {
+            // Closing without Save puts the saved theme back (the dialog previews changes live).
+            if (DialogResult != true)
+            {
+                ThemeManager.ApplyFromSettings(_original);
+            }
+        };
         EditorNewClipSecondsBox.Text = Math.Clamp(current.EditorNewClipSeconds, 1, 120).ToString();
         EditorUndoStepsBox.Text = Math.Clamp(current.EditorUndoSteps, EditorDocument.MinHistoryLimit, EditorDocument.MaxHistoryLimit).ToString();
 
@@ -678,6 +707,71 @@ public partial class SettingsWindow : Window
         LinkTimeoutValueText.Text = $"{(int)Math.Round(LinkTimeoutSlider.Value)} s";
     }
 
+    private string CurrentThemePresetId => (ThemePresetBox.SelectedItem as ThemeOption)?.Id ?? "midnight";
+
+    private string CurrentThemeMode => (ThemeModeBox.SelectedItem as ThemeModeOption)?.Value ?? "Dark";
+
+    private void ThemePresetBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_themePreviewReady)
+        {
+            return;
+        }
+
+        // A new preset brings its own accent color for the active mode.
+        _themePreviewReady = false;
+        AccentColorPicker.SelectedColor = ThemeManager.SuggestedAccent(CurrentThemePresetId, CurrentThemeMode);
+        _themePreviewReady = true;
+        PreviewTheme();
+    }
+
+    private void ThemeModeBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_themePreviewReady)
+        {
+            return;
+        }
+
+        _themePreviewReady = false;
+        AccentColorPicker.SelectedColor = ThemeManager.SuggestedAccent(CurrentThemePresetId, CurrentThemeMode);
+        _themePreviewReady = true;
+        PreviewTheme();
+    }
+
+    private void AccentColorPicker_ColorChanged(object? sender, EventArgs e)
+    {
+        if (_themePreviewReady)
+        {
+            PreviewTheme();
+        }
+    }
+
+    private void PreviewTheme()
+    {
+        ThemeManager.Apply(CurrentThemePresetId, CurrentThemeMode, ThemeAccent.ToHex(AccentColorPicker.SelectedColor));
+        WindowAppearance.ApplyTitleBar(this);
+    }
+
+    private void BrowseExportFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog
+        {
+            Title = "Choose the export folder",
+            Multiselect = false
+        };
+        var current = CleanPath(ExportFolderBox.Text);
+        var resolved = current.Length > 0 ? Environment.ExpandEnvironmentVariables(current) : ExportPaths.Root(null);
+        if (Directory.Exists(resolved))
+        {
+            dialog.InitialDirectory = resolved;
+        }
+
+        if (dialog.ShowDialog(this) == true && !string.IsNullOrWhiteSpace(dialog.FolderName))
+        {
+            ExportFolderBox.Text = dialog.FolderName;
+        }
+    }
+
     private void BrowseCaptureFolder_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFolderDialog
@@ -958,6 +1052,10 @@ public partial class SettingsWindow : Window
         }
 
         var updated = _original.Clone();
+        updated.ThemePreset = CurrentThemePresetId;
+        updated.ThemeMode = CurrentThemeMode;
+        updated.AutoPlaylist = AutoPlaylistCheck.IsChecked == true;
+        updated.ExportFolder = CleanPath(ExportFolderBox.Text);
         updated.AccentColor = ThemeAccent.ToHex(AccentColorPicker.SelectedColor);
         updated.EditorNewClipSeconds = newClipSeconds;
         updated.EditorUndoSteps = undoSteps;

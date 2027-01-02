@@ -44,7 +44,8 @@ internal static partial class Program
             ("Playback: editor hold, loops, chapters, resume, per-title, repeat/shuffle, audio filters, screenshots", PlaybackExtraChecks),
             ("Converter: clip plans, estimates, plan text, presets", ConverterClipChecks),
             ("Converter: layered clip plans (video PIP, audio mix, text)", ConverterLayerClipChecks),
-            ("Frame rate: badge, session, per-title prefs, export and clip plans, metadata and image edit helpers", FrameRateNewFeatureChecks)
+            ("Frame rate: badge, session, per-title prefs, export and clip plans, metadata and image edit helpers", FrameRateNewFeatureChecks),
+            ("Update 1.3: theme presets, light mode, export folders, GIF/WebP plans, replace original plans", Update13ThemeAndPlanChecks)
         };
 
         if (string.Equals(Environment.GetEnvironmentVariable("SPEKTOR_FFMPEG_E2E"), "1", StringComparison.Ordinal))
@@ -53,6 +54,7 @@ internal static partial class Program
             checks.Add(("VideoConverter: real ffmpeg clip E2E", ConverterRealClipFfmpegChecks));
             checks.Add(("VideoConverter: real ffmpeg layered clip E2E", ConverterRealLayerClipFfmpegChecks));
             checks.Add(("VideoConverter: real ffmpeg frame rate E2E", ConverterRealFrameRateChecks));
+            checks.Add(("VideoConverter: real ffmpeg GIF, animated WebP and replace-original E2E", ConverterRealAnimationReplaceChecks));
             checks.Add(("Playback: real mpv keep-open seek to end, seek back", RealMpvSeekToEndChecks));
             checks.Add(("FramePreview: real ffmpeg hover frame extraction", RealFramePreviewChecks));
         }

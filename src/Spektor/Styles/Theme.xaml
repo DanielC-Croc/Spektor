@@ -37,6 +37,25 @@
     <SolidColorBrush x:Key="GlassBrush" Color="#E6111317" />
     <SolidColorBrush x:Key="TransparentBrush" Color="#00000000" />
 
+    <!-- Theme-aware surface brushes. ThemeManager replaces these for each preset and mode. -->
+    <SolidColorBrush x:Key="GlassEdgeBrush" Color="#55FFFFFF" />
+    <SolidColorBrush x:Key="InsetBrush" Color="#0D0F12" />
+    <SolidColorBrush x:Key="PanelInsetBrush" Color="#0E1116" />
+    <SolidColorBrush x:Key="PanelDeepBrush" Color="#0B0E12" />
+    <SolidColorBrush x:Key="PanelHoverBrush" Color="#151920" />
+    <SolidColorBrush x:Key="StatusBarBrush" Color="#0C0E11" />
+    <SolidColorBrush x:Key="ToastBrush" Color="#1B2028" />
+    <RadialGradientBrush x:Key="OverlayBackdropBrush" Center="0.5,0.44" GradientOrigin="0.5,0.44" RadiusX="0.72" RadiusY="0.8">
+        <GradientStop Color="#14181E" Offset="0" />
+        <GradientStop Color="#0A0C0F" Offset="0.62" />
+        <GradientStop Color="#07080A" Offset="1" />
+    </RadialGradientBrush>
+    <RadialGradientBrush x:Key="AudioBackdropBrush" Center="0.5,0.42" GradientOrigin="0.5,0.42" RadiusX="0.75" RadiusY="0.85">
+        <GradientStop Color="#171C24" Offset="0" />
+        <GradientStop Color="#0C0F14" Offset="0.65" />
+        <GradientStop Color="#07080A" Offset="1" />
+    </RadialGradientBrush>
+
     <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
     <FontFamily x:Key="BodyFont">Segoe UI Variable Text, Segoe UI</FontFamily>
     <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
@@ -73,6 +92,8 @@
     <Geometry x:Key="IconChevronsLeft">M19,6 L13,12 L19,18 M12,6 L6,12 L12,18</Geometry>
     <Geometry x:Key="IconLibrary">M4,5 H9 V19 H4 Z M11,5 H16 V19 H11 Z M18.2,5.6 L21.6,18.6</Geometry>
     <Geometry x:Key="IconFolder">M3.5,7 V18.5 H20.5 V8.5 H11 L9,6 H3.5 Z</Geometry>
+    <Geometry x:Key="IconTriangleLeft">M8,0 L0,5 L8,10 Z</Geometry>
+    <Geometry x:Key="IconTriangleRight">M0,0 L8,5 L0,10 Z</Geometry>
     <Geometry x:Key="IconPlus">M12,5 V19 M5,12 H19</Geometry>
     <Geometry x:Key="IconReplay">M19,12 A7,7 0 1 1 16.6,6.7 M17,3.6 V7.4 H13.2</Geometry>
     <Geometry x:Key="IconFullscreen">M4,9 V4 H9 M15,4 H20 V9 M20,15 V20 H15 M9,20 H4 V15</Geometry>
@@ -136,7 +157,7 @@
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
         <Setter Property="FontSize" Value="17" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource PaperBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PaperBrush}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
@@ -144,7 +165,7 @@
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
         <Setter Property="FontSize" Value="31" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource PaperBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PaperBrush}" />
         <Setter Property="TextAlignment" Value="Center" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
@@ -152,7 +173,7 @@
     <Style x:Key="OverlayBodyText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
         <Setter Property="FontSize" Value="13.5" />
-        <Setter Property="Foreground" Value="{StaticResource FogBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource FogBrush}" />
         <Setter Property="TextAlignment" Value="Center" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="LineHeight" Value="21" />
@@ -162,21 +183,21 @@
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
         <Setter Property="FontSize" Value="14.5" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource PaperBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PaperBrush}" />
     </Style>
 
     <Style x:Key="FieldLabelText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource FogBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource FogBrush}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
     <Style x:Key="HintText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
         <Setter Property="FontSize" Value="11.5" />
-        <Setter Property="Foreground" Value="{StaticResource AshBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AshBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="LineHeight" Value="17" />
     </Style>
@@ -184,7 +205,7 @@
     <Style x:Key="StatusMonoText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
         <Setter Property="FontSize" Value="11" />
-        <Setter Property="Foreground" Value="{StaticResource FogBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource FogBrush}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
@@ -192,13 +213,13 @@
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
         <Setter Property="FontSize" Value="15" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource PaperBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PaperBrush}" />
     </Style>
 
     <Style x:Key="ShortcutChipText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
         <Setter Property="FontSize" Value="11.5" />
-        <Setter Property="Foreground" Value="{StaticResource FogBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource FogBrush}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 

@@ -95,6 +95,13 @@ public partial class ImageViewerWindow : Window
     // Details and image editor
     // =====================================================================
 
+    private void BatchButton_Click(object sender, RoutedEventArgs e)
+    {
+        var files = _files.Where(file => File.Exists(file) && !ImageFiles.IsSvg(file)).ToList();
+        var window = new BatchImageWindow(_settings, files) { Owner = this };
+        window.ShowDialog();
+    }
+
     private void DetailsButton_Click(object sender, RoutedEventArgs e)
     {
         if (_index < 0 || _index >= _files.Count)

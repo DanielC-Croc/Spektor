@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Media;
 using Spektor.Models;
+using Spektor.Services;
 
 namespace Spektor.Controls;
 
@@ -14,8 +15,22 @@ public sealed class BufferBar : FrameworkElement
     private const double SidePadding = 7.0;
     private const double BarHeight = 3.0;
 
-    private static readonly SolidColorBrush TrackBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x1E, 0x22, 0x2A)));
-    private static readonly SolidColorBrush FillBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xF4, 0xF1, 0xEA)));
+    private static SolidColorBrush TrackBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x1E, 0x22, 0x2A)));
+    private static SolidColorBrush FillBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xF4, 0xF1, 0xEA)));
+
+    static BufferBar()
+    {
+        ApplyPalette();
+        ThemeManager.Changed += ApplyPalette;
+    }
+
+    /// <summary>Reads the active theme colors for the track and the loaded fill.</summary>
+    public static void ApplyPalette()
+    {
+        var palette = ThemeManager.Palette;
+        TrackBrush = Freeze(new SolidColorBrush(palette.Graphite));
+        FillBrush = Freeze(new SolidColorBrush(palette.Fog));
+    }
 
     public static readonly DependencyProperty MaximumProperty = DependencyProperty.Register(
         nameof(Maximum), typeof(double), typeof(BufferBar),

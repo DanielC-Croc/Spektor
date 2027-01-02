@@ -76,6 +76,18 @@ public sealed class AppSettings
     /// <summary>Global accent color as #RRGGBB. Drives selection highlights, the playhead and accent buttons.</summary>
     public string AccentColor { get; set; } = ThemeAccent.DefaultHex;
 
+    /// <summary>Theme family: midnight, ember, tide or moss.</summary>
+    public string ThemePreset { get; set; } = "midnight";
+
+    /// <summary>Theme mode: Dark, Light or FollowWindows (match the Windows app mode).</summary>
+    public string ThemeMode { get; set; } = "Dark";
+
+    /// <summary>When another video is playing, a newly opened file is added to the queue and played; Previous returns to the old one.</summary>
+    public bool AutoPlaylist { get; set; } = true;
+
+    /// <summary>Base folder for exports. Empty means C:\Videos\Spektor with exports\ and clips\ subfolders.</summary>
+    public string ExportFolder { get; set; } = "";
+
     /// <summary>Seconds on each side of the playhead that New clip uses for the new clip start and end (1–120).</summary>
     public int EditorNewClipSeconds { get; set; } = 5;
 
@@ -158,6 +170,9 @@ public sealed class AppSettings
         AudioEqPreset = NormalizeEqPreset(AudioEqPreset);
         RepeatMode = NormalizeRepeatMode(RepeatMode);
         AccentColor = ThemeAccent.TryParse(AccentColor, out var accent) ? ThemeAccent.ToHex(accent) : ThemeAccent.DefaultHex;
+        ThemePreset = ThemeManager.NormalizePreset(ThemePreset);
+        ThemeMode = ThemeManager.NormalizeMode(ThemeMode);
+        ExportFolder = (ExportFolder ?? "").Trim();
         EditorNewClipSeconds = Math.Clamp(EditorNewClipSeconds, 1, 120);
         EditorUndoSteps = Math.Clamp(EditorUndoSteps, 1, 200);
         EditorSidebarWidth = double.IsFinite(EditorSidebarWidth) ? Math.Clamp(EditorSidebarWidth, 240, 560) : 300;

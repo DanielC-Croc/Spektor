@@ -70,7 +70,7 @@ dotnet publish src/Spektor/Spektor.csproj -c Release -r win-x64 --self-contained
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1
 # NSIS in a custom folder (the NSIS zip works without install; unzip it anywhere):
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1 -Version 1.2.0 -NsisDir C:\tools\nsis-3.10
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1 -Version 1.3.0 -NsisDir C:\tools\nsis-3.10
 ```
 
 The script finds `makensis.exe` in `-NsisDir`, then `NSIS_DIR`, `C:\Program Files (x86)\NSIS`,
@@ -79,9 +79,9 @@ The script finds `makensis.exe` in `-NsisDir`, then `NSIS_DIR`, `C:\Program File
 - `_setup.exe` installs for the current user only (`%LOCALAPPDATA%\Programs\Spektor`, no admin
   rights), adds Start Menu entries, an optional desktop shortcut, and an uninstaller in Windows
   Settings > Apps. Uninstall keeps `%LOCALAPPDATA%\Spektor` unless the user agrees to delete it.
-- `_portable.exe` is a single file. First run unpacks the app into a `Spektor-1.2.0` folder next to
+- `_portable.exe` is a single file. First run unpacks the app into a `Spektor-1.3.0` folder next to
   the exe and starts `Spektor.exe`; later runs start at once. If the exe folder is read-only, the app
-  unpacks to `%LOCALAPPDATA%\Programs\Spektor-1.2.0` instead.
+  unpacks to `%LOCALAPPDATA%\Programs\Spektor-1.3.0` instead.
 
 Do not commit the helper binaries. `bin\*.exe` is ignored because `mpv.exe` is about 160 MB and
 GitHub rejects files over 100 MB. Ship them in the release assets only.
@@ -112,7 +112,7 @@ When Spektor runs from the setup install and `autoUpdateEnabled` is on, it check
 used only when all of these are true:
 
 - It is not a draft or a prerelease.
-- Its tag parses as a version newer than the running app (`v1.2.0`).
+- Its tag parses as a version newer than the running app (`v1.3.0`).
 - It has an asset named `Spektor-<version>_setup.exe`.
 
 The newest matching release is downloaded to `%LOCALAPPDATA%\Spektor\updates`. On app close, a hidden

@@ -3,6 +3,36 @@
 All notable changes to Spektor are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2027-01-02
+
+### **Highlights**
+
+·	**Theme presets and light mode.** **Settings > Editor and appearance** now has **Theme** presets: **Midnight** (charcoal and violet, the default), **Ember** (warm brown and amber), **Tide** (navy and ocean blue) and **Moss** (forest green). Each preset changes the whole palette, not only the accent: window surfaces, panels, bars, borders, text, selection and accent. **Appearance** has **Dark**, **Light** and **Follow Windows**; Follow Windows switches between the dark and light palette with the Windows app light/dark setting and updates live. Choosing a preset selects its matching accent; the accent picker still overrides it. The seek bar, editor timeline, storyboard strip, subtitle lane and title bars repaint with the new colors. The Settings window previews theme changes live; **Cancel** restores the saved theme.
+
+·	**Paste images and files.** `Ctrl+V` and the Paste button now check the clipboard in this order: a copied image opens in the image viewer (saved as a PNG under `%LOCALAPPDATA%\Spektor\pasted\`; playback pauses while it opens), copied files or folders from Explorer open like a drop, then copied link or path text plays as before. Pasting still works from the main window only.
+
+·	**GIF and animated WebP export.** Export and clip export now offer **GIF (animated)** and **Animated WebP** file types. They encode frame by frame at 15 fps by default, or the chosen frame rate, and leave out the sound track. GIF builds a color palette from the Compression slider (96, 160 or 256 colors) and loops forever; animated WebP uses the `libwebp_anim` encoder with quality from Compression and loops forever. Editor layers work with both formats; files with layers are always re-encoded. File size estimates are not shown for GIF or animated WebP.
+
+·	**Replace the original from Export.** The Export window in Editor Mode (clip export) has a new **Replace the original video file instead of making a new file** toggle. It works with one clip or part at a time and with MP4, MKV, WebM and MOV source files. With it on, the file type locks to the source file type. Spektor stops playback, encodes to a hidden temporary `.spektor-replace.part` file in the source folder, then swaps it over the original when the export finishes. No backup is kept. Editor Mode reopens the new file after the swap. Replace works for single clip exports only; **Export all clips** keeps making new files.
+
+·	**Compare export window.** After a finished single export or single clip export, Spektor asks **Compare export**. Choose it and a new window plays the original and the exported file side by side, each with its own player. The original is audible and the export is muted. The window has Play/Pause, Restart both and Close, and it does not block the main window. Batch exports and replaced originals do not ask.
+
+·	**Export folders under `C:\Videos\Spektor`.** Every export now goes under `C:\Videos\Spektor` by default: player, batch, image, subtitle, playlist and image-editor exports go to `exports\`, and clips cut in Editor Mode go to `clips\`. **Settings > Media and tools > Export folder** changes the base folder; leave it empty for `C:\Videos\Spektor`. The Export, image viewer, image editor and Library save dialogs open in these folders. Batch image convert has its own output folder field.
+
+·	**Open a folder button.** The empty start page now has an **Open a folder** button next to **Open a file**. It loads the known media files directly inside the chosen folder into the queue as a playlist and starts the first one, so you can step through them.
+
+·	**Playlist Previous and Next arrows.** When the queue has videos and Editor Mode is off, the status strip now shows colored triangle **Previous** and **Next** buttons. They move to the previous or next queue item.
+
+·	**Auto playlist.** With **Auto playlist** on (the default, in **Settings > Interface**), opening a local file or folder while another item is loaded in the player adds the new item to the end of the current queue and jumps to it, so the earlier item stays one **Previous** click away. This applies to the open dialog, drops, the URL bar, pasted paths and Explorer launches. **Open a folder**, the folder picker and jump-list folder tasks still replace the queue. Turn the setting off to make every new open replace the queue again.
+
+·	**Taskbar jump list.** Right-click the Spektor taskbar icon for **Open a file…**, **Open a folder…**, and a **Recent** list of up to five recent local files that still exist. The list updates when recent items change and when Spektor starts.
+
+·	**Batch image convert and resize.** The image viewer has a new **Batch…** button. It opens a window that converts many images to PNG, JPEG or WebP and fits them inside a maximum width and height. Aspect ratio is kept and smaller images are never upscaled. Files are saved as `<name>_EXP` in the chosen output folder; existing files are never overwritten. SVG files are skipped and animated GIF/WebP files export their first frame. PNG and JPEG use the built-in Windows encoders; WebP needs `ffmpeg.exe`.
+
+### **Fixes**
+
+·	**Transparent icon corners in shortcuts and Explorer entries.** The release build now ships the app icon with transparent corners, so new shortcuts and the **Open in Spektor** / **Open with Spektor Editor** Explorer right-click entries no longer show a black box around the icon. Spektor asks Explorer to refresh shell icons when it installs the context-menu entries and when it starts, so existing entries pick up the new icon. Shortcuts that point at an older version's exe keep the old icon until they point at the new exe.
+
 ## [1.2.0] - 2026-12-31
 
 ### **Highlights**

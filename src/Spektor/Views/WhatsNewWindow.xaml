@@ -9,8 +9,8 @@
         ResizeMode="CanResize"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
-        Background="{StaticResource ObsidianBrush}"
-        Foreground="{StaticResource FogBrush}"
+        Background="{DynamicResource ObsidianBrush}"
+        Foreground="{DynamicResource FogBrush}"
         FontFamily="{StaticResource BodyFont}"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True"
@@ -28,7 +28,7 @@
                        FontFamily="{StaticResource DisplayFont}"
                        FontSize="22"
                        FontWeight="SemiBold"
-                       Foreground="{StaticResource PaperBrush}" />
+                       Foreground="{DynamicResource PaperBrush}" />
             <TextBlock x:Name="VersionText"
                        Style="{StaticResource HintText}"
                        Margin="0,4,0,0"
@@ -40,14 +40,14 @@
         </StackPanel>
 
         <Border Grid.Row="1"
-                Background="{StaticResource CarbonBrush}"
-                BorderBrush="{StaticResource SlateBrush}"
+                Background="{DynamicResource CarbonBrush}"
+                BorderBrush="{DynamicResource SlateBrush}"
                 BorderThickness="1"
                 CornerRadius="8"
                 Padding="16,14,8,14">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <TextBlock x:Name="NotesText"
-                           Foreground="{StaticResource FogBrush}"
+                           Foreground="{DynamicResource FogBrush}"
                            FontSize="13"
                            LineHeight="21"
                            TextWrapping="Wrap"

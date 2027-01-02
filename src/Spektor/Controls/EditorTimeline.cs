@@ -84,23 +84,23 @@ public sealed class EditorTimeline : FrameworkElement
         0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600
     };
 
-    private static readonly SolidColorBrush RailBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x16, 0x1A, 0x20)));
-    private static readonly SolidColorBrush RailEdgeBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x25, 0x2A, 0x33)));
-    private static readonly SolidColorBrush TrackBackBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x10, 0x13, 0x18)));
-    private static readonly SolidColorBrush ClipBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x2A, 0x31, 0x3C)));
-    private static readonly SolidColorBrush ClipEdgeBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x44, 0x4E, 0x5E)));
-    private static readonly SolidColorBrush MainLaneBackBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x13, 0x1A, 0x21)));
+    private SolidColorBrush RailBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x16, 0x1A, 0x20)));
+    private SolidColorBrush RailEdgeBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x25, 0x2A, 0x33)));
+    private SolidColorBrush TrackBackBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x10, 0x13, 0x18)));
+    private SolidColorBrush ClipBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x2A, 0x31, 0x3C)));
+    private SolidColorBrush ClipEdgeBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x44, 0x4E, 0x5E)));
+    private SolidColorBrush MainLaneBackBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x13, 0x1A, 0x21)));
     private static readonly SolidColorBrush MainFillBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x26, 0x40, 0x4B)));
     private static readonly SolidColorBrush MainEdgeBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x7C, 0xB6, 0xC9)));
     private SolidColorBrush SignalBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xFF, 0x7A, 0x18)));
     private SolidColorBrush SignalLightBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xFF, 0x9B, 0x4F)));
     private SolidColorBrush SignalWashBrush = Freeze(new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0x7A, 0x18)));
     private SolidColorBrush SelectionTintBrush = Freeze(new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0x7A, 0x18)));
-    private static readonly SolidColorBrush PaperBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xF4, 0xF1, 0xEA)));
-    private static readonly SolidColorBrush LabelBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x8A, 0x93, 0xA1)));
-    private static readonly SolidColorBrush LabelStrongBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xD6, 0xD9, 0xDE)));
-    private static readonly SolidColorBrush ChapterBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x7C, 0x87, 0x97)));
-    private static readonly SolidColorBrush LabelBackBrush = Freeze(new SolidColorBrush(Color.FromArgb(0xEE, 0x10, 0x12, 0x16)));
+    private SolidColorBrush PaperBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xF4, 0xF1, 0xEA)));
+    private SolidColorBrush LabelBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x8A, 0x93, 0xA1)));
+    private SolidColorBrush LabelStrongBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xD6, 0xD9, 0xDE)));
+    private SolidColorBrush ChapterBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x7C, 0x87, 0x97)));
+    private SolidColorBrush LabelBackBrush = Freeze(new SolidColorBrush(Color.FromArgb(0xEE, 0x10, 0x12, 0x16)));
 
     // Layer type colors: video steel blue, audio mint, text sand. Muted so the purple accent stays strongest.
     private static readonly SolidColorBrush VideoFillBrush = Freeze(new SolidColorBrush(Color.FromArgb(0x3A, 0x5B, 0x9B, 0xD5)));
@@ -109,7 +109,7 @@ public sealed class EditorTimeline : FrameworkElement
     private static readonly SolidColorBrush AudioEdgeBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x6F, 0xD0, 0xA8)));
     private static readonly SolidColorBrush TextFillBrush = Freeze(new SolidColorBrush(Color.FromArgb(0x3A, 0xD9, 0xA8, 0x5C)));
     private static readonly SolidColorBrush TextEdgeBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xE6, 0xC0, 0x7C)));
-    private static readonly SolidColorBrush LaneBackBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x14, 0x18, 0x1E)));
+    private SolidColorBrush LaneBackBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x14, 0x18, 0x1E)));
     private SolidColorBrush LaneSelectedBrush = Freeze(new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0x7A, 0x18)));
 
     private static readonly Typeface LabelTypeface = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
@@ -197,7 +197,21 @@ public sealed class EditorTimeline : FrameworkElement
     /// <summary>Updates the accent brushes (selection, playhead, handles) to the global accent color.</summary>
     public void SetAccent(Color accent)
     {
-        var light = ThemeAccent.Lighten(accent, 0.22);
+        var dark = ThemeManager.IsDark;
+        var palette = ThemeManager.Palette;
+        RailBrush = Freeze(new SolidColorBrush(palette.Carbon));
+        RailEdgeBrush = Freeze(new SolidColorBrush(palette.Slate));
+        TrackBackBrush = Freeze(new SolidColorBrush(palette.Obsidian));
+        ClipBrush = Freeze(new SolidColorBrush(palette.Graphite));
+        ClipEdgeBrush = Freeze(new SolidColorBrush(palette.SlateBright));
+        MainLaneBackBrush = Freeze(new SolidColorBrush(palette.Graphite));
+        LaneBackBrush = Freeze(new SolidColorBrush(palette.Carbon));
+        PaperBrush = Freeze(new SolidColorBrush(palette.Paper));
+        LabelBrush = Freeze(new SolidColorBrush(palette.Ash));
+        LabelStrongBrush = Freeze(new SolidColorBrush(palette.Fog));
+        ChapterBrush = Freeze(new SolidColorBrush(palette.Ash));
+        LabelBackBrush = Freeze(new SolidColorBrush(Color.FromArgb(0xEE, palette.Carbon.R, palette.Carbon.G, palette.Carbon.B)));
+        var light = dark ? ThemeAccent.Lighten(accent, 0.22) : ThemeAccent.Darken(accent, 0.10);
         SignalBrush = Freeze(new SolidColorBrush(accent));
         SignalLightBrush = Freeze(new SolidColorBrush(light));
         SignalWashBrush = Freeze(new SolidColorBrush(Color.FromArgb(0x40, accent.R, accent.G, accent.B)));

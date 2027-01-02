@@ -125,7 +125,8 @@ public partial class ConverterWindow : Window
         ExportOptions Options,
         bool IsBatch,
         string StatusPrefix,
-        string ExportingStatus);
+        string ExportingStatus,
+        bool Replace = false);
 
     private AppSettings _settings;
     private CancellationTokenSource? _runCts;
@@ -158,6 +159,21 @@ public partial class ConverterWindow : Window
 
     private readonly ObservableCollection<BatchFileItem> _batch = new();
 
+    private bool _replaceOriginalActive;
+    private string? _compareOriginal;
+    private string? _compareExport;
+    private CompareWindow? _compareWindow;
+
+    /// <summary>True when the last clip export replaced the original source file.</summary>
+    public bool OriginalReplaced { get; private set; }
+
+    /// <summary>Path of the original file that was replaced, when OriginalReplaced is true.</summary>
+    public string? ReplacedPath { get; private set; }
+
+    /// <summary>Called before a replace-original export starts. Return false to cancel the replace. The owner
+    /// uses it to stop playback so the source file is not locked.</summary>
+    public Func<Task<bool>>? BeforeReplaceAsync { get; set; }
+
     public ConverterWindow(AppSettings settings, string? initialSourcePath = null, ClipExportRequest? clipRequest = null)
     {
         InitializeComponent();
@@ -186,22 +202,28 @@ public partial class ConverterWindow : Window
             Title = many ? "Export clips — Spektor" : "Export clip — Spektor";
             HeadingText.Text = many ? "Export clips" : "Export clip";
             SubtitleText.Text = many
-                ? $"Export {clipRequest.Clips.Count} clips from this video as new files with ffmpeg. The original video is not changed and playback keeps running."
-                : "Export this clip as a new file with ffmpeg. The original video is not changed and playback keeps running.";
+                ? $"Export {clipRequest.Clips.Count} clips from this video with ffmpeg. Playback keeps running while the export runs."
+                : "Export this clip with ffmpeg. Playback keeps running while the export runs.";
             SourceFilePanel.Visibility = Visibility.Collapsed;
             ClipSourcePanel.Visibility = Visibility.Visible;
             BatchPanel.Visibility = Visibility.Collapsed;
             OutputHintText.Text = "Clip files are named <name>_CLIP<N>_EXP (for example beach_CLIP1_EXP.mp4). Existing files are never overwritten; if a name is taken, Spektor adds (1), (2), and so on.";
-            FooterHintText.Text = "Clip export uses ffmpeg. The original video is never changed.";
+            FooterHintText.Text = many
+                ? "Clip export uses ffmpeg. The original video is not changed."
+                : "Clip export uses ffmpeg. Turn on Replace original to update the video file in place.";
             ExportButton.Content = many ? "Export all" : "Export clip";
             PopulateClipSummary(clipRequest);
             SourceBox.Text = clipRequest.SourcePath;
-            OutputFolderBox.Text = Path.GetDirectoryName(clipRequest.SourcePath) ?? "";
+            OutputFolderBox.Text = ExportPaths.ClipsDirectory(_settings.ExportFolder);
         }
         else if (!string.IsNullOrWhiteSpace(initialSourcePath) && File.Exists(initialSourcePath))
         {
             SourceBox.Text = initialSourcePath;
-            OutputFolderBox.Text = Path.GetDirectoryName(initialSourcePath) ?? "";
+            OutputFolderBox.Text = ExportPaths.ExportsDirectory(_settings.ExportFolder);
+        }
+        else
+        {
+            OutputFolderBox.Text = ExportPaths.ExportsDirectory(_settings.ExportFolder);
         }
 
         _probeTimer.Interval = TimeSpan.FromMilliseconds(350);
@@ -212,6 +234,7 @@ public partial class ConverterWindow : Window
         };
 
         RefreshCodecLists();
+        ConfigureReplacePanel();
         _loaded = true;
 
         ContainerBox.SelectionChanged += (_, _) => OnContainerChanged();
@@ -267,6 +290,156 @@ public partial class ConverterWindow : Window
 
     private string? SelectedPresetName =>
         PresetBox.SelectedIndex > 0 ? PresetBox.SelectedItem as string : null;
+
+    // =====================================================================
+    // Replace original (single clip export)
+    // =====================================================================
+
+    private static ConversionContainer? ReplaceContainerFor(string sourcePath) =>
+        Path.GetExtension(sourcePath).ToLowerInvariant() switch
+        {
+            ".mp4" => ConversionContainer.Mp4,
+            ".mkv" => ConversionContainer.Mkv,
+            ".webm" => ConversionContainer.WebM,
+            ".mov" => ConversionContainer.Mov,
+            _ => null
+        };
+
+    private void ConfigureReplacePanel()
+    {
+        if (!_isClipMode || _clipRequest is null)
+        {
+            ReplaceOriginalPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        ReplaceOriginalPanel.Visibility = Visibility.Visible;
+        var single = _clipRequest.Clips.Count == 1;
+        var target = ReplaceContainerFor(_clipRequest.SourcePath);
+        if (!single)
+        {
+            ReplaceOriginalCheck.IsEnabled = false;
+            ReplaceOriginalCheck.IsChecked = false;
+            ReplaceOriginalHint.Text = "Replace original works with one clip at a time. Select a single clip to replace the source video, or export all clips as new files.";
+        }
+        else if (target is null)
+        {
+            ReplaceOriginalCheck.IsEnabled = false;
+            ReplaceOriginalCheck.IsChecked = false;
+            ReplaceOriginalHint.Text = "Replace original works with MP4, MKV, WebM and MOV source files. This file is exported as a new copy in the clips folder.";
+        }
+        else
+        {
+            ReplaceOriginalCheck.IsEnabled = true;
+            ReplaceOriginalHint.Text = "When on, Spektor stops playback, writes a temporary file and swaps it over the original when the export finishes. No backup is kept. Editor Mode reopens the new file after the swap.";
+        }
+    }
+
+    private void ReplaceOriginalCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_clipRequest is null || ReplaceOriginalCheck is null || ReplaceOriginalPanel is null)
+        {
+            return;
+        }
+
+        var on = ReplaceOriginalCheck.IsChecked == true && ReplaceOriginalCheck.IsEnabled;
+        _replaceOriginalActive = on;
+        if (on)
+        {
+            var target = ReplaceContainerFor(_clipRequest.SourcePath);
+            if (target is { } container)
+            {
+                var match = ConversionContainerOption.All.FirstOrDefault(c => c.Container == container);
+                if (match is not null && !ReferenceEquals(ContainerBox.SelectedItem, match))
+                {
+                    // The replaced file must keep the source file type.
+                    ContainerBox.SelectedItem = match;
+                }
+            }
+
+            OutputHintText.Text = "Replace original is on: the clip replaces the source file in its own folder. Export writes a temp file, then swaps it in. No backup is kept.";
+            FooterHintText.Text = "Clip export uses ffmpeg. Replace original updates the source video file when the export finishes.";
+        }
+        else
+        {
+            OutputHintText.Text = "Clip files are named <name>_CLIP<N>_EXP (for example beach_CLIP1_EXP.mp4). Existing files are never overwritten; if a name is taken, Spektor adds (1), (2), and so on.";
+            FooterHintText.Text = "Clip export uses ffmpeg. Turn on Replace original to update the video file in place.";
+        }
+
+        UpdateControlStates();
+        UpdateEstimate();
+    }
+
+    /// <summary>Prompts to open the side-by-side compare window after a finished export.</summary>
+    private void QueueComparePrompt(string originalPath, string exportPath)
+    {
+        if (string.Equals(originalPath, exportPath, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _compareOriginal = originalPath;
+        _compareExport = exportPath;
+    }
+
+    private void ShowComparePromptIfReady()
+    {
+        if (_compareOriginal is null || _compareExport is null)
+        {
+            return;
+        }
+
+        var original = _compareOriginal;
+        var exported = _compareExport;
+        _compareOriginal = null;
+        _compareExport = null;
+        if (!File.Exists(original) || !File.Exists(exported))
+        {
+            return;
+        }
+
+        var answer = MessageBox.Show(
+            this,
+            "Export finished.\n\nCompare the original and the exported video side by side?",
+            "Compare export",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question,
+            MessageBoxResult.Yes);
+        if (answer != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        try
+        {
+            if (_compareWindow is { IsLoaded: true })
+            {
+                _compareWindow.LoadPair(original, exported);
+                if (_compareWindow.WindowState == WindowState.Minimized)
+                {
+                    _compareWindow.WindowState = WindowState.Normal;
+                }
+
+                _compareWindow.Activate();
+                return;
+            }
+
+            var window = new CompareWindow(_settings.Clone(), original, exported, this);
+            _compareWindow = window;
+            window.Closed += (_, _) =>
+            {
+                if (ReferenceEquals(_compareWindow, window))
+                {
+                    _compareWindow = null;
+                }
+            };
+            window.Show();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or NotSupportedException)
+        {
+            ShowError("The compare window could not open: " + ex.Message);
+        }
+    }
 
     // =====================================================================
     // Clip summary (clip export mode)
@@ -895,11 +1068,14 @@ public partial class ConverterWindow : Window
             return;
         }
 
-        var estimate = VideoConverter.EstimateSize(CurrentOptions(), _probe);
+        var currentOptions = CurrentOptions();
+        var estimate = VideoConverter.EstimateSize(currentOptions, _probe);
         if (estimate is null)
         {
             EstimateValueText.Text = "—";
-            EstimateHintText.Text = "This file has no duration, so the export size cannot be estimated.";
+            EstimateHintText.Text = VideoConverter.IsAnimatedImage(currentOptions.Container)
+                ? "GIF and animated WebP are re-encoded frame by frame, so there is no size estimate."
+                : "This file has no duration, so the export size cannot be estimated.";
             return;
         }
 
@@ -931,6 +1107,13 @@ public partial class ConverterWindow : Window
         }
 
         var options = CurrentOptions();
+        if (VideoConverter.IsAnimatedImage(options.Container))
+        {
+            EstimateValueText.Text = "—";
+            EstimateHintText.Text = "GIF and animated WebP are re-encoded frame by frame, so there is no size estimate. The sound track is not included.";
+            return;
+        }
+
         long totalBytes = 0;
         long videoBytes = 0;
         long audioBytes = 0;
@@ -1009,7 +1192,9 @@ public partial class ConverterWindow : Window
         });
         if (layersUsed)
         {
-            notice = VideoConverter.LayersNotice;
+            notice = VideoConverter.IsAnimatedImage(options.Container)
+                ? VideoConverter.AnimationLayersError
+                : VideoConverter.LayersNotice;
         }
 
         ClipNoticeText.Text = notice;
@@ -1169,6 +1354,7 @@ public partial class ConverterWindow : Window
             StatusText.Text = "Export finished. " + (plan.VideoCopied && plan.AudioCopied
                 ? "Streams were copied without re-encoding."
                 : "The file was saved in the chosen folder.") + " The file name ends in _EXP. Existing files were not changed.";
+            QueueComparePrompt(source, plan.OutputPath);
         }
         catch (OperationCanceledException)
         {
@@ -1194,6 +1380,10 @@ public partial class ConverterWindow : Window
             {
                 _closeRequested = false;
                 Close();
+            }
+            else
+            {
+                ShowComparePromptIfReady();
             }
         }
     }
@@ -1230,6 +1420,53 @@ public partial class ConverterWindow : Window
 
         var options = CurrentOptions();
         var total = request.Clips.Count;
+        var replace = _replaceOriginalActive && total == 1;
+        if (replace)
+        {
+            var target = ReplaceContainerFor(source);
+            if (target is null)
+            {
+                ShowError("Replace original works with MP4, MKV, WebM and MOV source files.");
+                return;
+            }
+
+            if (options.Container != target.Value)
+            {
+                var match = ConversionContainerOption.All.FirstOrDefault(c => c.Container == target.Value);
+                if (match is not null)
+                {
+                    ContainerBox.SelectedItem = match;
+                    options = CurrentOptions();
+                }
+            }
+
+            if (options.Container != target.Value)
+            {
+                ShowError("Replacing the original needs the same file type as the source file.");
+                return;
+            }
+        }
+
+        if (replace && BeforeReplaceAsync is not null)
+        {
+            bool proceed;
+            try
+            {
+                proceed = await BeforeReplaceAsync().ConfigureAwait(true);
+            }
+            catch (Exception ex) when (ex is IOException or TimeoutException or InvalidOperationException or ObjectDisposedException)
+            {
+                ShowError("Playback could not be stopped for the replace: " + ex.Message);
+                return;
+            }
+
+            if (!proceed)
+            {
+                ShowError("Replace original was cancelled. No file was changed.");
+                return;
+            }
+        }
+
         var sourceWidth = _probe?.VideoWidth is > 0 ? _probe.VideoWidth.Value : 0;
         var sourceHeight = _probe?.VideoHeight is > 0 ? _probe.VideoHeight.Value : 0;
 
@@ -1260,11 +1497,17 @@ public partial class ConverterWindow : Window
                 var exporting = total > 1
                     ? $"Exporting clip {i + 1} of {total} to {container.Label}…"
                     : $"Exporting to {container.Label}…";
-                var job = new ExportJob(source, clipOptions, clip.ClipNumber, folder, options, false, prefix, exporting);
+                var job = new ExportJob(source, clipOptions, clip.ClipNumber, folder, options, false, prefix, exporting, replace);
                 try
                 {
                     var plan = await RunJobAsync(job, binaries, token).ConfigureAwait(true);
                     lastOutput = plan.OutputPath;
+                    if (plan.ReplaceOutput)
+                    {
+                        OriginalReplaced = true;
+                        ReplacedPath = plan.OutputPath;
+                    }
+
                     done++;
                     ProgressBar.Value = 100;
                     PercentText.Text = "100%";
@@ -1294,7 +1537,18 @@ public partial class ConverterWindow : Window
             }
             else if (total == 1 && done == 1)
             {
-                StatusText.Text = $"Export finished. Clip saved as {Path.GetFileName(lastOutput)}. The original video was not changed.";
+                if (replace)
+                {
+                    StatusText.Text = $"Export finished. The original video was replaced with the edited clip ({Path.GetFileName(lastOutput)}).";
+                }
+                else
+                {
+                    StatusText.Text = $"Export finished. Clip saved as {Path.GetFileName(lastOutput)}. The original video was not changed.";
+                    if (lastOutput is not null)
+                    {
+                        QueueComparePrompt(source, lastOutput);
+                    }
+                }
             }
             else
             {
@@ -1322,6 +1576,10 @@ public partial class ConverterWindow : Window
             {
                 _closeRequested = false;
                 Close();
+            }
+            else
+            {
+                ShowComparePromptIfReady();
             }
         }
     }
@@ -1462,8 +1720,16 @@ public partial class ConverterWindow : Window
         ConversionPlan plan;
         if (job.Clip is not null)
         {
-            plan = VideoConverter.CreateClipPlan(job.Clip, probe, job.SourcePath, job.Folder, job.ClipNumber);
+            plan = VideoConverter.CreateClipPlan(job.Clip, probe, job.SourcePath, job.Folder, job.ClipNumber, job.Replace);
             PlanText.Text = VideoConverter.DescribeClipPlan(plan);
+        }
+        else if (VideoConverter.IsAnimatedImage(job.Options.Container))
+        {
+            plan = VideoConverter.CreatePlan(job.Options, probe, job.SourcePath, job.Folder);
+            var fps = job.Options.FrameRate ?? 15;
+            var label = job.Options.Container == ConversionContainer.Gif ? "GIF" : "animated WebP";
+            var animText = $"{label} re-encoded at {fps.ToString(CultureInfo.InvariantCulture)} fps · no sound";
+            PlanText.Text = job.IsBatch ? $"{Path.GetFileName(job.SourcePath)}: {animText}" : animText;
         }
         else
         {
@@ -1769,7 +2035,7 @@ public partial class ConverterWindow : Window
         BrowseSourceButton.IsEnabled = idle;
         OutputFolderBox.IsEnabled = idle;
         BrowseFolderButton.IsEnabled = idle;
-        ContainerBox.IsEnabled = idle;
+        ContainerBox.IsEnabled = idle && !_replaceOriginalActive;
         VideoCodecBox.IsEnabled = idle;
         AudioCodecBox.IsEnabled = idle;
         ResolutionBox.IsEnabled = idle && !_copyLockActive;

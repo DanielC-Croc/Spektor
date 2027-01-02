@@ -1,11 +1,11 @@
 # Spektor Manual
 
-Full manual for Spektor 1.2.0. See the [README](../README.md) for download, quick start and the feature list.
+Full manual for Spektor 1.3.0. See the [README](../README.md) for download, quick start and the feature list.
 
 ## Using Spektor
 
-Paste a link or drop a file on the window. `Ctrl+V` pastes and plays from anywhere in the main window; `Ctrl+O`
-opens a local file.
+Paste a link, image or file, or drop a file on the window. `Ctrl+V` pastes from anywhere in the main window;
+`Ctrl+O` opens a local file.
 
 | Shortcut | Action |
 | --- | --- |
@@ -16,7 +16,7 @@ opens a local file.
 | `Esc` | Leave fullscreen (also closes a popover) |
 | `M` | Mute |
 | `Ctrl+M` | Toggle mini-player |
-| `Ctrl+V` | Paste link or path and play |
+| `Ctrl+V` | Paste: a copied image opens in the image viewer, copied files open like a drop, link or path text plays |
 | `Ctrl+O` | Open a local file |
 | `,` / `.` | Step one frame back / forward |
 | `Home` | Start from 0 |
@@ -56,6 +56,13 @@ playback controls; it has viewing tools, a Details metadata window and an image 
   title and description. After saving, the image reloads from disk.
 - **Edit** in the viewer's top bar opens the [image editor](#image-editor) for the current image. SVG images
   are view-only: **Edit** is disabled for them.
+- **Batch…** in the viewer's top bar opens the **Batch image convert and resize** window with the viewer's
+  non-SVG images already in the list. Add more files or folders, pick PNG, JPEG or WebP, set an optional
+  maximum width and height, choose an output folder, then press **Convert all**. Images fit inside the box
+  with their aspect ratio kept and are never upscaled; leave a box empty or 0 to keep that side. Files are
+  saved as `<name>_EXP` (collisions add ` (1)`, ` (2)`); existing files are never overwritten. SVG files are
+  skipped, and animated GIF/WebP files export their first frame. PNG keeps transparency and JPEG fills it
+  with white. PNG and JPEG use the built-in Windows encoders; WebP needs `ffmpeg.exe`.
 - Image links are not opened; the viewer is for local files and folders only.
 
 ### Image editor
@@ -88,7 +95,14 @@ until you export.
 - Open files with `Ctrl+O` (the picker accepts several files), drag files or folders onto the window, paste a
   path and press Enter, start Spektor with files or folders, or use the Explorer right-click entry.
 - A folder expands to the known media files directly inside it, sorted in natural order (`clip 2` comes
-  before `clip 10`).
+  before `clip 10`). The empty start page has **Open a file** and **Open a folder** buttons; **Open a folder**
+  picks a folder and plays every known media file directly inside it as a queue, one after another.
+- **Auto playlist** (on by default, **Settings > Interface**): when a local file or folder is opened while
+  the player already holds media and is not loading or at the end screen, Spektor appends the new item(s)
+  to the current queue and jumps to the first new item. The earlier item stays in the queue, one **Previous**
+  click away. This covers the file picker, drops, the URL bar, pasted paths, the start page and Explorer
+  launches. **Open a folder** and the jump-list folder task still replace the queue. Turn the setting off to
+  make every open replace the queue.
 - Multiple items play as a queue. The status strip shows `Item N of M · Local file · <folder>`. When a file
   ends, the next one starts automatically. After the last item, the video stays on its last frame with a
   round **Play** button in the middle; press it (or `Space`) to replay the item from the start without
@@ -179,6 +193,9 @@ until you export.
   selection; changing volume, speed, audio or subtitles later updates the stored choice.
 - Turn **Remember playback position, recent items, and per-video audio/subtitle/speed/volume choices** off in
   Settings to stop saving and applying all of this; the state file stays on disk untouched.
+- **Taskbar jump list**: right-click the Spektor taskbar icon for **Open a file…**, **Open a folder…** and a
+  **Recent** list of up to five recent local files that still exist. A Recent entry opens that file; the
+  list updates when recent items change and when Spektor starts.
 
 ### Explorer right-click menu
 
@@ -196,14 +213,23 @@ until you export.
   window.
 - Clearing the checkbox and saving removes all four registry keys. While the checkbox is on, Spektor also
   refreshes the entries at startup, so a moved `Spektor.exe` is updated without saving Settings again.
+  Spektor also asks Explorer to refresh shell icons (`SHChangeNotify`) when it writes the entries and at
+  startup, so the entries and new shortcuts show the current app icon with transparent corners.
 
 ### Export
 
 - The **Export** button in the bottom bar opens a separate, non-modal Export window. Playback continues in
   the main window while an export runs. (Editor Mode opens the same window in a modal clip mode; see
   [Editor Mode](#editor-mode).)
-- Choose a source file and an output folder (or type the paths). Settings:
-  - **File type**: MP4, MKV, WebM, or MOV.
+- Choose a source file and an output folder (or type the paths). The output folder defaults to
+  `C:\Videos\Spektor\exports`; set the base folder in **Settings > Media and tools > Export folder**.
+  Settings:
+  - **File type**: MP4, MKV, WebM, MOV, GIF (animated), or Animated WebP. GIF and animated WebP always
+    re-encode frame by frame at 15 fps by default (or the chosen frame rate), leave out the sound track, and
+    loop forever. For GIF, Compression picks the color palette size (96 colors at 70 and above, 160 at 40
+    and above, otherwise 256); for animated WebP it sets encoder quality (`95 - 0.65 × Compression`,
+    clamped 20–95). Auto is the only codec choice and Audio is turned off for both. They have no file size
+    estimate. A clip with layers exports its layers too.
   - **Resolution**: Keep source resolution, 2160p (4K), 1080p, 720p, 480p, or 360p. The cap only scales
     down (`scale=w=-2:h='min(ih,H)'`); smaller sources keep their height.
   - **Video codec**: Auto, Copy, H.264, H.265/HEVC, VP9, or AV1. Only codecs that fit the file type are
@@ -233,6 +259,10 @@ until you export.
   Existing files are never overwritten: a name collision adds ` (1)`, ` (2)`, and so on before the extension.
 - The window shows percentage, output time, and encoding speed. **Cancel** stops ffmpeg and removes the
   `.part` file. Closing the window during an export cancels it first.
+- After a finished single export (or a single clip export), a prompt asks **Compare export**. Choose it and a
+  new non-blocking window plays the original on the left and the export on the right, side by side, each
+  with its own player. The original is audible and the export is muted. The window has **Play / Pause**,
+  **Restart both** and **Close**. Batch exports and replaced originals do not show the prompt.
 - If `ffmpeg.exe` or `ffprobe.exe` is missing, set its path in Settings. Leave the path empty to use
   `bin\ffmpeg.exe` or `bin\ffprobe.exe` next to `Spektor.exe`.
 
@@ -252,7 +282,8 @@ until you export.
   `Failed: ...` or `Cancelled`; **Clear finished** removes finished rows.
 - Jobs run in list order, and a failed file does not stop the rest. **Cancel** stops the current file,
   removes its `.part` file and leaves later files waiting. Starting another batch runs every row again.
-  Files use the normal `_EXP` naming and never overwrite existing files.
+  Files use the normal `_EXP` naming and never overwrite existing files. Batch exports do not show the
+  Compare export prompt.
 
 ### Library
 
@@ -288,8 +319,10 @@ until you export.
 - **Link icon (File / URL)** – the link icon inside the left edge of the URL bar is a button. It opens a small
   menu with **File** (opens the file/folder picker and plays the selection) and **URL** (focuses and selects
   the URL bar so you can type or paste a link).
-- **Paste icon** – the clipboard icon next to the link icon inside the URL bar pastes a link from the
-  clipboard and plays it (same as `Ctrl+V`).
+- **Paste icon** – the clipboard icon next to the link icon inside the URL bar pastes from the clipboard
+  (same as `Ctrl+V`): a copied image opens in the image viewer (saved as a PNG under
+  `%LOCALAPPDATA%\Spektor\pasted\`; playback pauses while it opens), copied files or folders open like a
+  drop, and copied link or path text plays. Pasting works from the main window only, not in Editor Mode.
 - **Remove current (eject icon)** – the icon at the right edge of the URL bar stops the current video, clears
   the queue and returns to the blank start page.
 - **Playlist** – opens or closes the **Queue** sidebar. The sidebar can sit on the right (default) or the left
@@ -370,7 +403,9 @@ Resolution (small label above; previews live on the playing
 video), Playback (small label above; shows `speed:fps` and opens live speed and frame rate controls),
 CC, Audio, Library, Export, then a wider gap before
 Mini (icon only), Fullscreen, and Settings so the screen/app controls are separated from the content tools.
-The **Playlist** toggle in the top bar opens and closes the Queue sidebar. The status strip shows now playing, cache RAM in use
+The **Playlist** toggle in the top bar opens and closes the Queue sidebar. When the queue has items and
+Editor Mode is off, the status strip also shows colored triangle **Previous** and **Next** buttons that move
+to the previous or next queue item. The status strip shows now playing, cache RAM in use
 (`demuxer-cache-state.fw-bytes`), the active hardware decoder (`hwdec-current`), and a `Pipe` badge in
 pipe-fallback mode. The seek track draws the cached ranges behind the thumb from mpv's
 `demuxer-cache-state` (`seekable-ranges`); the RAM bar draws each cached range in white on dark grey.
@@ -630,8 +665,21 @@ exports with ffmpeg audio filters (`atempo`, `asetrate`/`aresample`, `equalizer`
   compression and presets as regular Export. The dialog stays open
   after export so settings can be changed and export repeated. Closing it during export cancels the current
   job and removes its `.part` file.
-- Output names are `<source>_CLIP<N>_EXP.<ext>` (an existing `_EXP` on the source name is dropped first;
-  collisions add ` (1)`, ` (2)`). Existing files are never overwritten and the source file is never changed.
+- Output goes to `C:\Videos\Spektor\clips` by default. Output names are
+  `<source>_CLIP<N>_EXP.<ext>` (an existing `_EXP` on the source name is dropped first; collisions add
+  ` (1)`, ` (2)`). Existing files are never overwritten and the source file is never changed unless
+  **Replace the original** is on.
+- **Replace the original video file instead of making a new file**: a toggle in clip export. It needs a
+  single clip or selected main-video part and an MP4, MKV, WebM or MOV source file; otherwise the hint
+  explains why it is off. With it on, File type locks to the source file type. When the export starts,
+  Spektor leaves Editor Mode and stops playback, encodes to a hidden temporary `.spektor-replace.part`
+  file in the source folder, then swaps it over the original when the encode finishes. No backup is kept.
+  If Editor Mode was active, the new file reopens there. **Export all clips**, sources with layers (which
+  need a different container) and other file types keep exporting new files. Replaced originals do not
+  show the Compare export prompt.
+- After a finished single clip export (or **Export all clips**), the Compare export prompt can open the
+  side-by-side compare window with the source and the exported clip. **Export all clips** compares the last
+  exported clip.
 - **Accurate cuts**: Auto or an explicit video codec re-encodes, so the cut is frame-accurate at In and Out
   and crop or framing is applied. With **Video codec = Copy** and no crop or framing, the video stream is
   copied without re-encoding (fast copy). The cut then starts at the nearest keyframe, so it can begin
@@ -698,7 +746,8 @@ Settings are stored in `%LOCALAPPDATA%\Spektor\settings.json` (`forwardBufferMb`
 `audioEqPreset`, `audioNormalize`, `repeatMode`, `shuffleQueue`, `showSeekPreview`, `showStoryboard`,
 `screenshotToastSeconds`, `autoLoadBuiltInSubtitles`, `subtitleLanguage`, `speechFallbackEnabled`, `whisperServerPath`,
 `whisperModelPath`, `speechLanguage`, `accentColor`, `editorNewClipSeconds`, `editorSidebarWidth`,
-`editorTimelineHeight`). Delete the file to reset to defaults.
+`editorTimelineHeight`, `themePreset`, `themeMode`, `autoPlaylist`, `exportFolder`). Delete the file to
+reset to defaults.
 
 - **Settings sidebar**: categories are listed in the same order as the sections on the right and use the
   same names. Small dim headings (PLAYBACK, INTERFACE, EDITOR, MEDIA AND TOOLS, SUBTITLES, APP) name the groups;
@@ -712,13 +761,20 @@ Settings are stored in `%LOCALAPPDATA%\Spektor\settings.json` (`forwardBufferMb`
     resolution); Seeking and previews (skip amount, hover frame preview, storyboard strip, screenshot
     notification duration); Links and streaming (default User-Agent, cookies file, pipe fallback, link load
     timeout).
-  - **Interface**: Queue sidebar; Mouse wheel; Window and keys.
-  - **Editor**: Editor and appearance (global accent color, new clip window and undo history).
-  - **Media and tools**: Media tool paths; Explorer context menu; Library.
+  - **Interface**: Queue sidebar (including **Auto playlist**); Mouse wheel; Window and keys.
+  - **Editor**: Editor and appearance (theme preset, appearance mode, accent color, new clip window and
+    undo history).
+  - **Media and tools**: Media tool paths; Explorer context menu; Library; **Export folder**.
   - **Subtitles**: Built-in subtitles; Speech captions; OpenSubtitles.
   - **App**: Updates (automatic updates toggle, installed version, Check now; covers Spektor, mpv.exe and yt-dlp.exe).
+- **Theme**: **Midnight** (charcoal and violet, default), **Ember** (warm brown and amber), **Tide**
+  (navy and ocean blue) or **Moss** (forest green). Each preset changes the whole palette: window
+  surfaces, panels, bars, borders, text, selection and accent. **Appearance** is **Dark**, **Light** or
+  **Follow Windows** (uses the Windows app light/dark setting and follows changes while Spektor runs).
+  Picking a preset also selects its matching accent. Changes preview live; **Cancel** restores the saved
+  theme.
 - **Global accent color** is a color picker (purple `#A77BFF` by default); it recolors selected layers,
-  clip bars, focus borders and active toggles across the app. **New clip window** sets how many seconds New
+  clip bars, focus borders, playback fill and active toggles across the app. **New clip window** sets how many seconds New
   clip extends on each side of the playhead (1–120, default 5). **Undo history** sets how many recent
   editor changes Undo keeps (1–200, default 20); older changes drop off the bottom of the history.
 - **Remember playback state**: on/off for resume positions, recent items and per-video choices (`state.json`).
@@ -726,6 +782,12 @@ Settings are stored in `%LOCALAPPDATA%\Spektor\settings.json` (`forwardBufferMb`
   Settings, the `bin` folder, or the Windows `PATH`); the storyboard is for local video files only; frames stay
   in memory. If ffmpeg is missing, the preview HUD says so instead of showing an empty box. **Screenshot notification duration** sets how long
   the "Screenshot taken" toast with its **Open** button stays on screen (1–15 seconds, default 3).
+- **Auto playlist**: when on (default), a newly opened local file or folder joins the current queue while
+  another item is loaded in the player, and playback jumps to the new item. See
+  [Local files, folders, and queues](#local-files-folders-and-queues).
+- **Export folder**: base folder for all exports. Leave empty for `C:\Videos\Spektor`. Regular, batch,
+  image, subtitle, playlist and image-editor exports use its `exports\` subfolder; Editor Mode clips use
+  its `clips\` subfolder. The folder is created when needed.
 - **Mouse wheel**: **on video** (Volume, Seek or Off) and **on timeline** (Seek, Volume or Off). Volume steps
   by 5%; Seek jumps by the skip amount. In Editor Mode the mouse wheel always zooms the timeline around
   the pointer; `Shift+wheel` scrolls it sideways.
@@ -765,8 +827,9 @@ too. Library: the Grid / List choice in the Library window is saved as `libraryV
   model path with installed/download status, **Download model** with a progress bar (the dialog cannot be saved
   while a download runs, and closing the dialog cancels it), and the caption language sent with each chunk.
 
-Other saved files: `%LOCALAPPDATA%\Spektor\state.json` (resume, recent items, per-video memory) and
-`%LOCALAPPDATA%\Spektor\export-presets.json` (export presets).
+Other saved files: `%LOCALAPPDATA%\Spektor\state.json` (resume, recent items, per-video memory),
+`%LOCALAPPDATA%\Spektor\export-presets.json` (export presets) and
+`%LOCALAPPDATA%\Spektor\pasted\` (images pasted from the clipboard).
 
 ### Updates
 
@@ -955,4 +1018,12 @@ The log line names each tool it updated.
   keys. `.m3u8` stays an HLS stream; only `.m3u` opens as a playlist. Audio EQ and Normalize apply to
   playback on this PC only, never to exported files.
 - The Explorer entries are classic verbs under `HKCU\Software\Classes`; Windows 11 lists them under **Show
-  more options**, not in the first-level menu.
+  more options**, not in the first-level menu. Shortcuts that point at an older version's exe keep the old
+  icon until they point at the new exe.
+- GIF and animated WebP exports have no sound track and always re-encode. Animated WebP needs an ffmpeg
+  build with `libwebp_anim`. File size estimates are not shown for GIF or animated WebP.
+- **Replace the original** keeps no backup and overwrites the source file. It is limited to single clip or
+  part exports from Editor Mode for MP4, MKV, WebM and MOV sources. Exports from the regular Export window,
+  image editor and batch windows always write new files.
+- **Compare export** opens after single exports only (single clip or part, or the last clip of **Export all
+  clips**). Exports replaced over the original and batch exports do not prompt.

@@ -14,10 +14,26 @@ public sealed class SubtitleLane : FrameworkElement
 {
     public const double PreferredHeight = 18.0;
 
-    private static readonly SolidColorBrush RailBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x25, 0x2A, 0x33)));
-    private static readonly SolidColorBrush CueBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x4A, 0x57, 0x6A)));
-    private static readonly SolidColorBrush CueDraggingBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x6C, 0x7A, 0x8E)));
-    private static readonly SolidColorBrush SignalLightBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xBA, 0x98, 0xFF)));
+    private static SolidColorBrush RailBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x25, 0x2A, 0x33)));
+    private static SolidColorBrush CueBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x4A, 0x57, 0x6A)));
+    private static SolidColorBrush CueDraggingBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x6C, 0x7A, 0x8E)));
+    private static SolidColorBrush SignalLightBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xBA, 0x98, 0xFF)));
+
+    static SubtitleLane()
+    {
+        ApplyPalette();
+        ThemeManager.Changed += ApplyPalette;
+    }
+
+    /// <summary>Reads the active theme colors for the subtitle lane.</summary>
+    public static void ApplyPalette()
+    {
+        var palette = ThemeManager.Palette;
+        RailBrush = Freeze(new SolidColorBrush(palette.Slate));
+        CueBrush = Freeze(new SolidColorBrush(palette.SlateBright));
+        CueDraggingBrush = Freeze(new SolidColorBrush(palette.Ash));
+        SignalLightBrush = Freeze(new SolidColorBrush(ThemeAccent.Current));
+    }
     private static readonly SolidColorBrush LabelBackBrush = Freeze(new SolidColorBrush(Color.FromArgb(0xEE, 0x10, 0x12, 0x16)));
     private static readonly Typeface LabelTypeface = new(new FontFamily("Consolas, Cascadia Mono"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
 

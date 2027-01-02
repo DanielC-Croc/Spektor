@@ -9,8 +9,8 @@
         ResizeMode="CanResize"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
-        Background="{StaticResource ObsidianBrush}"
-        Foreground="{StaticResource FogBrush}"
+        Background="{DynamicResource ObsidianBrush}"
+        Foreground="{DynamicResource FogBrush}"
         FontFamily="{StaticResource BodyFont}"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True"
@@ -27,7 +27,7 @@
                        FontFamily="{StaticResource DisplayFont}"
                        FontSize="22"
                        FontWeight="SemiBold"
-                       Foreground="{StaticResource PaperBrush}" />
+                       Foreground="{DynamicResource PaperBrush}" />
             <TextBlock x:Name="BinHintText"
                        Style="{StaticResource HintText}"
                        Margin="0,4,0,0"
@@ -72,7 +72,7 @@
                                      Minimum="0"
                                      Maximum="100"
                                      Foreground="{DynamicResource SignalBrush}"
-                                     Background="{StaticResource GraphiteBrush}"
+                                     Background="{DynamicResource GraphiteBrush}"
                                      BorderThickness="0"
                                      Visibility="Collapsed" />
                         <TextBlock x:Name="FfmpegActionText"

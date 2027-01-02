@@ -21,6 +21,7 @@ namespace Spektor;
 public partial class MainWindow
 {
     private const int WmHotkey = 0x0312;
+    private const int WmSettingChange = 0x001A;
     private const uint ModNoRepeat = 0x4000;
     private const int HotKeyPlayPause = 0x4E00;
     private const int HotKeyStop = 0x4E01;
@@ -1086,7 +1087,12 @@ public partial class MainWindow
             FileName = SubtitleCueService.DefaultExportFileName(sourcePath)
         };
 
-        var startFolder = CurrentLocalVideoFolder();
+        var startFolder = ExportPaths.EnsureExports(_settings.ExportFolder);
+        if (string.IsNullOrEmpty(startFolder) || !Directory.Exists(startFolder))
+        {
+            startFolder = CurrentLocalVideoFolder();
+        }
+
         if (string.IsNullOrEmpty(startFolder) || !Directory.Exists(startFolder))
         {
             startFolder = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
@@ -1543,6 +1549,7 @@ public partial class MainWindow
             return;
         }
 
+        UpdateJumpList();
         if (_overlayMode == OverlayMode.Idle && IdlePanel.Visibility == Visibility.Visible)
         {
             UpdateIdleRecentUi();

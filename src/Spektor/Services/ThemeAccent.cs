@@ -86,7 +86,8 @@ public static class ThemeAccent
     }
 
     /// <summary>Updates the shared theme resources to the chosen accent color.</summary>
-    public static void Apply(Color accent)
+    /// <param name="darkTheme">Light themes use a darker accent tint for selected text so it stays readable on pale surfaces.</param>
+    public static void Apply(Color accent, bool darkTheme = true)
     {
         Current = Color.FromRgb(accent.R, accent.G, accent.B);
         var app = Application.Current;
@@ -96,8 +97,8 @@ public static class ThemeAccent
         }
 
         var resources = app.Resources;
-        var light = Lighten(Current, 0.22);
-        var deep = Darken(Current, 0.15);
+        var light = darkTheme ? Lighten(Current, 0.22) : Darken(Current, 0.10);
+        var deep = darkTheme ? Darken(Current, 0.15) : Darken(Current, 0.28);
         var ink = InkFor(Current);
 
         resources["SignalColor"] = Current;

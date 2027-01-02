@@ -1,4 +1,5 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
 namespace Spektor.Services;
@@ -134,6 +135,9 @@ public sealed class ShellContextMenu
         {
             throw new ShellIntegrationException("Could not update the Explorer menu: " + ex.Message, ex);
         }
+
+        // Explorer caches verb icons per path; tell it the exe icon changed so shortcuts and menus refresh.
+        ShellIntegration.RefreshShellIcons(fullPath);
     }
 
     public void Uninstall()
@@ -183,6 +187,37 @@ public sealed class ShellContextMenu
             {
                 return null;
             }
+        }
+    }
+}
+
+/// <summary>Tells the Windows shell to drop cached icons for Spektor.exe and its context-menu verbs.</summary>
+public static class ShellIntegration
+{
+    private const int ShcneAssocChanged = 0x08000000;
+    private const int ShcneUpdateItem = 0x00002000;
+    private const uint ShcnfPathW = 0x0005;
+    private const uint ShcnfIdList = 0x0000;
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern void SHChangeNotify(int eventId, uint flags, string? item1, string? item2);
+
+    /// <summary>Asks Explorer to refresh the file icon of <paramref name="exePath"/> (default: the running exe)
+    /// and reload shell extension and association icons. Safe to call at startup; it never throws.</summary>
+    public static void RefreshShellIcons(string? exePath = null)
+    {
+        try
+        {
+            var path = (string.IsNullOrWhiteSpace(exePath) ? Environment.ProcessPath : exePath)?.Trim().Trim('"');
+            if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
+            {
+                SHChangeNotify(ShcneUpdateItem, ShcnfPathW, path, null);
+            }
+
+            SHChangeNotify(ShcneAssocChanged, ShcnfIdList, null, null);
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
+        {
         }
     }
 }

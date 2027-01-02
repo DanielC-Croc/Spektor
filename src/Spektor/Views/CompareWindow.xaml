@@ -1,0 +1,111 @@
+<Window x:Class="Spektor.Views.CompareWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Spektor.Controls"
+        Title="Compare export — Spektor"
+        Width="1180"
+        Height="700"
+        MinWidth="880"
+        MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{DynamicResource ObsidianBrush}"
+        Foreground="{DynamicResource FogBrush}"
+        FontFamily="{StaticResource BodyFont}"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        PreviewKeyDown="Window_PreviewKeyDown">
+
+    <Grid Margin="18,16,18,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock x:Name="OriginalNameText"
+                           FontSize="13.5"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource PaperBrush}"
+                           TextTrimming="CharacterEllipsis"
+                           Text="Original" />
+                <TextBlock x:Name="OriginalPathText"
+                           Style="{StaticResource HintText}"
+                           Margin="0,2,0,0"
+                           TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock x:Name="ExportNameText"
+                           FontSize="13.5"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource PaperBrush}"
+                           TextTrimming="CharacterEllipsis"
+                           Text="Export" />
+                <TextBlock x:Name="ExportPathText"
+                           Style="{StaticResource HintText}"
+                           Margin="0,2,0,0"
+                           TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="1"
+                Background="Black"
+                BorderBrush="{DynamicResource SlateBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                ClipToBounds="True">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="2" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <controls:VideoHost x:Name="OriginalHost" Grid.Column="0" />
+                <Border Grid.Column="1" Background="{DynamicResource SlateBrush}" />
+                <controls:VideoHost x:Name="ExportHost" Grid.Column="2" />
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="2" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button x:Name="RestartButton"
+                    Grid.Column="0"
+                    Content="Restart both"
+                    Style="{StaticResource GhostButton}"
+                    IsEnabled="False"
+                    Click="Restart_Click"
+                    ToolTip="Seek both videos back to the start and play" />
+            <Button x:Name="PlayPauseButton"
+                    Grid.Column="1"
+                    Content="Play"
+                    Style="{StaticResource AccentButton}"
+                    Margin="8,0,0,0"
+                    IsEnabled="False"
+                    Click="PlayPause_Click" />
+            <TextBlock x:Name="StatusText"
+                       Grid.Column="2"
+                       Style="{StaticResource HintText}"
+                       VerticalAlignment="Center"
+                       Margin="14,0,12,0"
+                       TextWrapping="Wrap"
+                       Text="Starting both videos…" />
+            <Button Grid.Column="3"
+                    Content="Close"
+                    Style="{StaticResource GhostButton}"
+                    Click="Close_Click" />
+        </Grid>
+    </Grid>
+</Window>

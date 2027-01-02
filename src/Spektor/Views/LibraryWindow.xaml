@@ -9,8 +9,8 @@
         MinHeight="540"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
-        Background="{StaticResource ObsidianBrush}"
-        Foreground="{StaticResource FogBrush}"
+        Background="{DynamicResource ObsidianBrush}"
+        Foreground="{DynamicResource FogBrush}"
         FontFamily="{StaticResource BodyFont}"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True"
@@ -31,7 +31,7 @@
                            FontFamily="{StaticResource DisplayFont}"
                            FontSize="25"
                            FontWeight="SemiBold"
-                           Foreground="{StaticResource PaperBrush}" />
+                           Foreground="{DynamicResource PaperBrush}" />
                 <TextBlock Style="{StaticResource HintText}"
                            Margin="0,5,0,18"
                            Text="Queue videos for this window and browse past captures. Press Play to open a clip in the main window." />
@@ -176,8 +176,8 @@
                                     <DataTemplate>
                                         <Border Width="252"
                                                 Margin="0,0,10,10"
-                                                Background="{StaticResource GraphiteBrush}"
-                                                BorderBrush="{StaticResource SlateBrush}"
+                                                Background="{DynamicResource GraphiteBrush}"
+                                                BorderBrush="{DynamicResource SlateBrush}"
                                                 BorderThickness="1"
                                                 CornerRadius="9"
                                                 Padding="7"
@@ -204,7 +204,7 @@
                                                                 VerticalAlignment="Bottom"
                                                                 Margin="6">
                                                             <Path Data="{StaticResource IconPlay}"
-                                                                  Fill="{StaticResource PaperBrush}"
+                                                                  Fill="{DynamicResource PaperBrush}"
                                                                   Width="10"
                                                                   Height="11"
                                                                   Stretch="Uniform"
@@ -216,14 +216,14 @@
                                                     </Grid>
                                                 </Border>
                                                 <TextBlock Text="{Binding FileName}"
-                                                           Foreground="{StaticResource PaperBrush}"
+                                                           Foreground="{DynamicResource PaperBrush}"
                                                            FontSize="12.5"
                                                            FontWeight="SemiBold"
                                                            Margin="3,8,3,0"
                                                            TextTrimming="CharacterEllipsis"
                                                            ToolTip="{Binding FilePath}" />
                                                 <TextBlock Text="{Binding DetailText}"
-                                                           Foreground="{StaticResource AshBrush}"
+                                                           Foreground="{DynamicResource AshBrush}"
                                                            FontSize="10.8"
                                                            Margin="3,2,3,0"
                                                            TextTrimming="CharacterEllipsis" />
@@ -247,8 +247,8 @@
                         <ItemsControl x:Name="CapturesListView" Visibility="Collapsed">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="{StaticResource GraphiteBrush}"
-                                            BorderBrush="{StaticResource SlateBrush}"
+                                    <Border Background="{DynamicResource GraphiteBrush}"
+                                            BorderBrush="{DynamicResource SlateBrush}"
                                             BorderThickness="1"
                                             CornerRadius="8"
                                             Padding="11,8"
@@ -267,13 +267,13 @@
                                                         VerticalAlignment="Center"
                                                         Margin="0,0,12,0">
                                                 <TextBlock Text="{Binding FileName}"
-                                                           Foreground="{StaticResource PaperBrush}"
+                                                           Foreground="{DynamicResource PaperBrush}"
                                                            FontSize="12.5"
                                                            FontWeight="SemiBold"
                                                            TextTrimming="CharacterEllipsis"
                                                            ToolTip="{Binding FilePath}" />
                                                 <TextBlock Text="{Binding DetailText}"
-                                                           Foreground="{StaticResource AshBrush}"
+                                                           Foreground="{DynamicResource AshBrush}"
                                                            FontSize="10.8"
                                                            Margin="0,2,0,0"
                                                            TextTrimming="CharacterEllipsis" />
@@ -306,8 +306,8 @@
         </ScrollViewer>
 
         <Border Grid.Row="1"
-                Background="{StaticResource CarbonBrush}"
-                BorderBrush="{StaticResource SlateBrush}"
+                Background="{DynamicResource CarbonBrush}"
+                BorderBrush="{DynamicResource SlateBrush}"
                 BorderThickness="0,1,0,0"
                 Padding="24,13">
             <Grid>

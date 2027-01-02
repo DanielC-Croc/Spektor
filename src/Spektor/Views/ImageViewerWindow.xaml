@@ -12,8 +12,8 @@
         ResizeMode="CanResize"
         AllowDrop="True"
         Focusable="True"
-        Background="{StaticResource ObsidianBrush}"
-        Foreground="{StaticResource FogBrush}"
+        Background="{DynamicResource ObsidianBrush}"
+        Foreground="{DynamicResource FogBrush}"
         FontFamily="{StaticResource BodyFont}"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True"
@@ -66,11 +66,11 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Thumb">
                         <Border x:Name="Bd"
-                                Background="{StaticResource SlateBrightBrush}"
+                                Background="{DynamicResource SlateBrightBrush}"
                                 CornerRadius="3" />
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AshBrush}" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AshBrush}" />
                             </Trigger>
                             <Trigger Property="IsDragging" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SignalBrush}" />
@@ -131,8 +131,8 @@
     </Window.Resources>
 
     <Border x:Name="WindowFrame"
-            Background="{StaticResource ObsidianBrush}"
-            BorderBrush="{StaticResource SlateBrush}"
+            Background="{DynamicResource ObsidianBrush}"
+            BorderBrush="{DynamicResource SlateBrush}"
             BorderThickness="1">
         <Grid>
             <Grid.RowDefinitions>
@@ -150,8 +150,8 @@
                     Grid.Row="0"
                     Grid.ColumnSpan="2"
                     Height="56"
-                    Background="{StaticResource CarbonBrush}"
-                    BorderBrush="{StaticResource SlateBrush}"
+                    Background="{DynamicResource CarbonBrush}"
+                    BorderBrush="{DynamicResource SlateBrush}"
                     BorderThickness="0,0,0,1"
                     MouseLeftButtonDown="TopBar_MouseLeftButtonDown">
                 <Grid Margin="16,0,6,0">
@@ -165,12 +165,13 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0">
                         <Image Source="{StaticResource BrandMarkImage}" Width="29" Height="29" VerticalAlignment="Center" />
                         <TextBlock Text="Spektor" Style="{StaticResource WordmarkText}" Margin="9,0,0,0" />
-                        <Border Width="1" Height="18" Background="{StaticResource SlateBrush}" Margin="12,0,12,0" VerticalAlignment="Center" />
+                        <Border Width="1" Height="18" Background="{DynamicResource SlateBrush}" Margin="12,0,12,0" VerticalAlignment="Center" />
                         <TextBlock Text="Images"
                                    Foreground="{DynamicResource SignalLightBrush}"
                                    FontSize="12.5"
@@ -221,9 +222,19 @@
                             Click="EditButton_Click"
                             Content="Edit" />
 
+                    <Button x:Name="BatchButton"
+                            AutomationProperties.AutomationId="ImageBatchButton"
+                            Grid.Column="4"
+                            Style="{StaticResource GhostButton}"
+                            Height="34"
+                            Margin="4,0,0,0"
+                            ToolTip="Batch convert and resize images to PNG, JPEG or WebP"
+                            Click="BatchButton_Click"
+                            Content="Batch…" />
+
                     <Button x:Name="DetailsButton"
                             AutomationProperties.AutomationId="ImageDetailsButton"
-                            Grid.Column="4"
+                            Grid.Column="5"
                             Style="{StaticResource GhostButton}"
                             Height="34"
                             Margin="4,0,0,0"
@@ -233,7 +244,7 @@
 
                     <ToggleButton x:Name="QueueToggle"
                                   AutomationProperties.AutomationId="QueueToggle"
-                                  Grid.Column="5"
+                                  Grid.Column="6"
                                   Style="{StaticResource TransportToggle}"
                                   Width="34"
                                   Height="34"
@@ -248,7 +259,7 @@
                               Height="16" />
                     </ToggleButton>
 
-                    <Button Grid.Column="6"
+                    <Button Grid.Column="7"
                             Style="{StaticResource TitleBarButton}"
                             ToolTip="Minimize"
                             Click="Minimize_Click">
@@ -259,7 +270,7 @@
                               Height="16" />
                     </Button>
                     <Button x:Name="MaximizeButton"
-                            Grid.Column="7"
+                            Grid.Column="8"
                             Style="{StaticResource TitleBarButton}"
                             ToolTip="Maximize"
                             Click="Maximize_Click">
@@ -270,7 +281,7 @@
                               Width="15"
                               Height="15" />
                     </Button>
-                    <Button Grid.Column="8"
+                    <Button Grid.Column="9"
                             Style="{StaticResource CloseTitleBarButton}"
                             ToolTip="Close"
                             Click="CloseButton_Click">
@@ -337,7 +348,7 @@
                 <!-- Empty queue -->
                 <Border x:Name="EmptyPanel"
                         Visibility="Collapsed"
-                        Background="#F208090B">
+                        Background="{DynamicResource ObsidianBrush}">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="440" Margin="24">
                         <Image Source="{StaticResource BrandMarkImage}" Width="46" Height="46" Opacity="0.8" HorizontalAlignment="Center" />
                         <TextBlock Text="No images in the queue"
@@ -362,7 +373,7 @@
                 <!-- Image that could not be decoded (for example an unsupported WebP on this PC or a broken SVG) -->
                 <Border x:Name="ErrorPanel"
                         Visibility="Collapsed"
-                        Background="#F208090B">
+                        Background="{DynamicResource ObsidianBrush}">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="500" Margin="24">
                         <Image Source="{StaticResource BrandMarkImage}" Width="44" Height="44" Opacity="0.75" HorizontalAlignment="Center" />
                         <TextBlock x:Name="ErrorTitleText"
@@ -390,15 +401,15 @@
                         HorizontalAlignment="Center"
                         VerticalAlignment="Bottom"
                         Margin="0,0,0,18"
-                        Background="{StaticResource GraphiteBrush}"
-                        BorderBrush="{StaticResource SlateBrush}"
+                        Background="{DynamicResource GraphiteBrush}"
+                        BorderBrush="{DynamicResource SlateBrush}"
                         BorderThickness="1"
                         CornerRadius="8"
                         Padding="14,8"
                         Visibility="Collapsed">
                     <TextBlock x:Name="StatusText"
                                FontSize="12"
-                               Foreground="{StaticResource PaperBrush}"
+                               Foreground="{DynamicResource PaperBrush}"
                                TextWrapping="Wrap"
                                MaxWidth="560" />
                 </Border>
@@ -410,8 +421,8 @@
                     Grid.Column="1"
                     Width="264"
                     Visibility="Collapsed"
-                    Background="{StaticResource CarbonBrush}"
-                    BorderBrush="{StaticResource SlateBrush}"
+                    Background="{DynamicResource CarbonBrush}"
+                    BorderBrush="{DynamicResource SlateBrush}"
                     BorderThickness="1,0,0,0">
                 <Grid Margin="12,14,10,12">
                     <Grid.RowDefinitions>
@@ -455,8 +466,8 @@
             <Border x:Name="BottomBar"
                     Grid.Row="2"
                     Grid.ColumnSpan="2"
-                    Background="{StaticResource CarbonBrush}"
-                    BorderBrush="{StaticResource SlateBrush}"
+                    Background="{DynamicResource CarbonBrush}"
+                    BorderBrush="{DynamicResource SlateBrush}"
                     BorderThickness="0,1,0,0"
                     Padding="16,10">
                 <Grid>
@@ -487,7 +498,7 @@
                         <TextBlock x:Name="PositionText"
                                    Style="{StaticResource StatusMonoText}"
                                    FontSize="12.5"
-                                   Foreground="{StaticResource PaperBrush}"
+                                   Foreground="{DynamicResource PaperBrush}"
                                    Margin="16,0,16,0"
                                    VerticalAlignment="Center"
                                    Text="0 / 0" />
@@ -545,7 +556,7 @@
                                   Width="16"
                                   Height="16" />
                         </Button>
-                        <Border Width="1" Height="20" Background="{StaticResource SlateBrush}" Margin="10,0,10,0" VerticalAlignment="Center" />
+                        <Border Width="1" Height="20" Background="{DynamicResource SlateBrush}" Margin="10,0,10,0" VerticalAlignment="Center" />
                         <Button x:Name="ZoomActualButton"
                                 AutomationProperties.AutomationId="ZoomActualButton"
                                 Style="{StaticResource GhostButton}"
@@ -555,7 +566,7 @@
                                 Click="ZoomActual_Click">
                             <TextBlock Text="1:1" FontSize="12" FontWeight="SemiBold" />
                         </Button>
-                        <Border Width="1" Height="20" Background="{StaticResource SlateBrush}" Margin="10,0,10,0" VerticalAlignment="Center" />
+                        <Border Width="1" Height="20" Background="{DynamicResource SlateBrush}" Margin="10,0,10,0" VerticalAlignment="Center" />
                         <Button x:Name="FullscreenButton"
                                 AutomationProperties.AutomationId="FullscreenButton"
                                 Style="{StaticResource TransportButton}"

@@ -8,8 +8,8 @@
         MinHeight="460"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
-        Background="{StaticResource ObsidianBrush}"
-        Foreground="{StaticResource FogBrush}"
+        Background="{DynamicResource ObsidianBrush}"
+        Foreground="{DynamicResource FogBrush}"
         FontFamily="{StaticResource BodyFont}"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True"
@@ -26,8 +26,8 @@
 
         <!-- Header: file identity and format -->
         <Border Grid.Row="0"
-                Background="{StaticResource CarbonBrush}"
-                BorderBrush="{StaticResource SlateBrush}"
+                Background="{DynamicResource CarbonBrush}"
+                BorderBrush="{DynamicResource SlateBrush}"
                 BorderThickness="0,0,0,1"
                 Padding="22,16,16,14">
             <Grid>
@@ -40,11 +40,11 @@
                                FontFamily="{StaticResource DisplayFont}"
                                FontSize="22"
                                FontWeight="SemiBold"
-                               Foreground="{StaticResource PaperBrush}" />
+                               Foreground="{DynamicResource PaperBrush}" />
                     <TextBlock x:Name="HeaderFileNameText"
                                FontSize="12.5"
                                FontWeight="SemiBold"
-                               Foreground="{StaticResource PaperBrush}"
+                               Foreground="{DynamicResource PaperBrush}"
                                Margin="0,7,0,0"
                                TextTrimming="CharacterEllipsis"
                                Text="No file" />
@@ -54,7 +54,7 @@
                                TextTrimming="CharacterEllipsis" />
                     <TextBlock x:Name="HeaderFormatText"
                                Style="{StaticResource HintText}"
-                               Foreground="{StaticResource AshBrush}"
+                               Foreground="{DynamicResource AshBrush}"
                                Margin="0,2,0,0" />
                 </StackPanel>
                 <Button x:Name="DetailsCloseButton"
@@ -155,8 +155,8 @@
 
         <!-- Footer: status and actions -->
         <Border Grid.Row="2"
-                Background="{StaticResource CarbonBrush}"
-                BorderBrush="{StaticResource SlateBrush}"
+                Background="{DynamicResource CarbonBrush}"
+                BorderBrush="{DynamicResource SlateBrush}"
                 BorderThickness="0,1,0,0"
                 Padding="22,12">
             <Grid>

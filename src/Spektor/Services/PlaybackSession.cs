@@ -3521,6 +3521,72 @@ public sealed class PlaybackSession : IAsyncDisposable
     public Task<int> AddLocalInputsAsync(IReadOnlyList<string> rawInputs) =>
         InsertLocalInputsAsync(rawInputs, _queue.Count);
 
+    /// <summary>Auto playlist: keeps the current queue, appends new local inputs and starts the first new item.
+    /// Returns false when nothing local was added or no video is loaded yet.</summary>
+    public async Task<bool> AppendAndPlayLocalInputsAsync(IReadOnlyList<string> rawInputs)
+    {
+        if (_disposed || IsLoadingMedia || !HasMedia)
+        {
+            return false;
+        }
+
+        var entries = new List<QueueEntry>();
+        foreach (var raw in rawInputs ?? Array.Empty<string>())
+        {
+            var value = (raw ?? "").Trim().Trim('"');
+            if (!IsLocalPathInput(value))
+            {
+                continue;
+            }
+
+            var intake = MediaIntake.Resolve(new[] { value });
+            if (!intake.IsValid)
+            {
+                continue;
+            }
+
+            foreach (var item in intake.Queue)
+            {
+                entries.Add(new QueueEntry(item.Location, item.Title, true, item.HostLabel));
+            }
+        }
+
+        if (entries.Count == 0)
+        {
+            return false;
+        }
+
+        var firstNew = _queue.Count;
+        _queue.AddRange(entries);
+        _queueModeHasQueue = _queue.Count > 1;
+        ResetShuffleBagFor(_queueIndex);
+        RaiseQueueChanged();
+        await PlayQueueIndexAsync(firstNew).ConfigureAwait(true);
+        return true;
+    }
+
+    private static bool IsLocalPathInput(string value)
+    {
+        if (value.Length == 0)
+        {
+            return false;
+        }
+
+        if (Uri.TryCreate(value, UriKind.Absolute, out var uri) && !uri.IsFile)
+        {
+            return false;
+        }
+
+        try
+        {
+            return File.Exists(value) || Directory.Exists(value);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Inserts local files or folders at a queue position (drag and drop) without stopping playback.</summary>
     public async Task<int> InsertLocalInputsAsync(IReadOnlyList<string> rawInputs, int insertIndex)
     {
