@@ -58,13 +58,23 @@ public partial class CompareWindow : Window
     public async void LoadPair(string originalPath, string exportedPath)
     {
         UpdateLabels(originalPath, exportedPath);
-        if (!_started && !_starting)
+        if (_closed || !IsLoaded)
         {
             return;
         }
 
-        await StopPairAsync();
-        await StartPairAsync();
+        while (_starting && !_closed)
+        {
+            await Task.Delay(50).ConfigureAwait(true);
+        }
+
+        if (_closed)
+        {
+            return;
+        }
+
+        await StopPairAsync().ConfigureAwait(true);
+        await StartPairAsync().ConfigureAwait(true);
     }
 
     private void UpdateLabels(string originalPath, string exportedPath)
@@ -143,6 +153,9 @@ public partial class CompareWindow : Window
             var results = await Task.WhenAll(StartSideAsync(mpvPath, left), StartSideAsync(mpvPath, right)).ConfigureAwait(true);
             if (_closed)
             {
+                // The window closed while mpv processes were still starting; stop the local sides too.
+                await StopSideAsync(left).ConfigureAwait(true);
+                await StopSideAsync(right).ConfigureAwait(true);
                 return;
             }
 
@@ -362,11 +375,18 @@ public partial class CompareWindow : Window
         _started = false;
         foreach (var side in sides)
         {
-            if (side is null)
-            {
-                continue;
-            }
+            await StopSideAsync(side).ConfigureAwait(true);
+        }
+    }
 
+    private static async Task StopSideAsync(Side? side)
+    {
+        if (side is null)
+        {
+            return;
+        }
+
+        {
             var ipc = side.Ipc;
             side.Ipc = null;
             if (ipc is not null)

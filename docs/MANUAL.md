@@ -229,7 +229,8 @@ until you export.
     loop forever. For GIF, Compression picks the color palette size (96 colors at 70 and above, 160 at 40
     and above, otherwise 256); for animated WebP it sets encoder quality (`95 - 0.65 × Compression`,
     clamped 20–95). Auto is the only codec choice and Audio is turned off for both. They have no file size
-    estimate. A clip with layers exports its layers too.
+    estimate. Clips with active editor layers cannot use GIF or animated WebP; choose MP4, MKV, WebM or
+    MOV for those clips.
   - **Resolution**: Keep source resolution, 2160p (4K), 1080p, 720p, 480p, or 360p. The cap only scales
     down (`scale=w=-2:h='min(ih,H)'`); smaller sources keep their height.
   - **Video codec**: Auto, Copy, H.264, H.265/HEVC, VP9, or AV1. Only codecs that fit the file type are
@@ -671,15 +672,15 @@ exports with ffmpeg audio filters (`atempo`, `asetrate`/`aresample`, `equalizer`
   **Replace the original** is on.
 - **Replace the original video file instead of making a new file**: a toggle in clip export. It needs a
   single clip or selected main-video part and an MP4, MKV, WebM or MOV source file; otherwise the hint
-  explains why it is off. With it on, File type locks to the source file type. When the export starts,
-  Spektor leaves Editor Mode and stops playback, encodes to a hidden temporary `.spektor-replace.part`
-  file in the source folder, then swaps it over the original when the encode finishes. No backup is kept.
-  If Editor Mode was active, the new file reopens there. **Export all clips**, sources with layers (which
-  need a different container) and other file types keep exporting new files. Replaced originals do not
-  show the Compare export prompt.
-- After a finished single clip export (or **Export all clips**), the Compare export prompt can open the
-  side-by-side compare window with the source and the exported clip. **Export all clips** compares the last
-  exported clip.
+  explains why it is off. With it on, File type locks to the source file type. Spektor encodes to a
+  temporary `.spektor-replace.part` file in the source folder while playback and Editor Mode keep working.
+  When the encode finishes, Spektor leaves Editor Mode (asking first if there is unsaved work) and stops
+  playback, then swaps the finished file over the original. A failed or cancelled encode leaves the editor
+  and the original untouched. No backup is kept. If Editor Mode was active, the new file reopens there.
+  **Export all clips** and other file types keep exporting new files. Replaced originals do not show the
+  Compare export prompt.
+- After a finished single clip export (not **Export all clips**), the Compare export prompt can open the
+  side-by-side compare window with the source and the exported clip.
 - **Accurate cuts**: Auto or an explicit video codec re-encodes, so the cut is frame-accurate at In and Out
   and crop or framing is applied. With **Video codec = Copy** and no crop or framing, the video stream is
   copied without re-encoding (fast copy). The cut then starts at the nearest keyframe, so it can begin

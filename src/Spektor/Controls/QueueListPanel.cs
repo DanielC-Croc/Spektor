@@ -35,7 +35,18 @@ public sealed class QueueListPanel : StackPanel
         DragOver += OnDragOver;
         DragLeave += OnDragLeave;
         Drop += OnDrop;
+        // Rows cache the theme brushes when they are built, so rebuild them when the palette changes.
+        ThemeManager.Changed += OnThemeChanged;
+        Loaded += (_, _) =>
+        {
+            ThemeManager.Changed -= OnThemeChanged;
+            ThemeManager.Changed += OnThemeChanged;
+            Refresh();
+        };
+        Unloaded += (_, _) => ThemeManager.Changed -= OnThemeChanged;
     }
+
+    private void OnThemeChanged() => Refresh();
 
     public PlaybackSession? Session
     {

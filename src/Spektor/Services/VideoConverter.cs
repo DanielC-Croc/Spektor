@@ -2188,11 +2188,14 @@ public static partial class VideoConverter
         _ => true
     };
 
+    /// <param name="beforeReplaceAsync">When the plan replaces the original file, runs after ffmpeg finishes
+    /// and before the swap. Return false to cancel the swap and keep the original. The temp file is removed.</param>
     public static async Task RunAsync(
         ConversionPlan plan,
         string ffmpegPath,
         IProgress<ConversionProgress>? progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<CancellationToken, Task<bool>>? beforeReplaceAsync = null)
     {
         if (string.IsNullOrWhiteSpace(ffmpegPath) || !File.Exists(ffmpegPath))
         {
@@ -2312,6 +2315,27 @@ public static partial class VideoConverter
 
             if (plan.ReplaceOutput)
             {
+                if (beforeReplaceAsync is not null)
+                {
+                    // The encode is finished, so the editor session and playback survive a failed or cancelled encode.
+                    bool proceed;
+                    try
+                    {
+                        proceed = await beforeReplaceAsync(cancellationToken).ConfigureAwait(false);
+                    }
+                    catch (Exception ex) when (ex is IOException or TimeoutException or InvalidOperationException or ObjectDisposedException or UnauthorizedAccessException)
+                    {
+                        throw new ConversionException("Playback could not be stopped for the replace: " + ex.Message, ex);
+                    }
+
+                    if (!proceed)
+                    {
+                        throw new OperationCanceledException("Replace original was cancelled. No file was changed.");
+                    }
+
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+
                 var target = plan.ReplaceTargetPath ?? plan.OutputPath;
                 ReplaceOriginalFile(plan.TempOutputPath, target);
                 moved = true;

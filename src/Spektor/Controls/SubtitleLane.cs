@@ -18,6 +18,7 @@ public sealed class SubtitleLane : FrameworkElement
     private static SolidColorBrush CueBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x4A, 0x57, 0x6A)));
     private static SolidColorBrush CueDraggingBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x6C, 0x7A, 0x8E)));
     private static SolidColorBrush SignalLightBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xBA, 0x98, 0xFF)));
+    private static SolidColorBrush LabelBackBrush = Freeze(new SolidColorBrush(Color.FromArgb(0xEE, 0x10, 0x12, 0x16)));
 
     static SubtitleLane()
     {
@@ -33,8 +34,9 @@ public sealed class SubtitleLane : FrameworkElement
         CueBrush = Freeze(new SolidColorBrush(palette.SlateBright));
         CueDraggingBrush = Freeze(new SolidColorBrush(palette.Ash));
         SignalLightBrush = Freeze(new SolidColorBrush(ThemeAccent.Current));
+        // The label pill follows the panel color: dark pill with bright accent text in dark mode, light pill with dark accent text in light mode.
+        LabelBackBrush = Freeze(new SolidColorBrush(Color.FromArgb(0xF2, palette.Carbon.R, palette.Carbon.G, palette.Carbon.B)));
     }
-    private static readonly SolidColorBrush LabelBackBrush = Freeze(new SolidColorBrush(Color.FromArgb(0xEE, 0x10, 0x12, 0x16)));
     private static readonly Typeface LabelTypeface = new(new FontFamily("Consolas, Cascadia Mono"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
 
     private IReadOnlyList<SubtitleCue> _cues = Array.Empty<SubtitleCue>();

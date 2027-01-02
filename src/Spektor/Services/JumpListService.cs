@@ -12,6 +12,7 @@ public static class JumpListService
     public const string OpenFileFlag = "--open-file";
     public const string OpenFolderFlag = "--open-folder";
     private const int MaxRecentItems = 5;
+    private static string? _lastKey;
 
     public static void Update(IEnumerable<TitleStateEntry>? recent)
     {
@@ -85,7 +86,15 @@ public static class JumpListService
                 count++;
             }
 
+            // Saving the resume position raises change events every few seconds; skip the shell call when nothing changed.
+            var key = (Environment.ProcessPath ?? "") + "|" + string.Join("\u001f", jumpList.JumpItems.OfType<JumpTask>().Select(task => task.Arguments));
+            if (string.Equals(key, _lastKey, StringComparison.Ordinal))
+            {
+                return;
+            }
+
             JumpList.SetJumpList(Application.Current, jumpList);
+            _lastKey = key;
         }
         catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or COMException or UnauthorizedAccessException
             or ArgumentException or IOException)

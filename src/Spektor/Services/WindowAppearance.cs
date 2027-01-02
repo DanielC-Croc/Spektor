@@ -56,9 +56,9 @@ public static class WindowAppearance
             var dark = ThemeManager.IsDark;
             var enabled = dark ? 1 : 0;
             _ = DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref enabled, sizeof(int));
-            var caption = ToColorRef(dark ? palette.Carbon : palette.Carbon);
+            var caption = ToColorRef(palette.Carbon);
             _ = DwmSetWindowAttribute(hwnd, DwmwaCaptionColor, ref caption, sizeof(int));
-            var text = ToColorRef(dark ? palette.Paper : palette.Paper);
+            var text = ToColorRef(palette.Paper);
             _ = DwmSetWindowAttribute(hwnd, DwmwaTextColor, ref text, sizeof(int));
         }
         catch (DllNotFoundException)

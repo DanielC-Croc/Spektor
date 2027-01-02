@@ -401,9 +401,9 @@ public partial class BatchImageWindow : Window
                 await Dispatcher.Yield(DispatcherPriority.Background);
                 try
                 {
-                    await Task.Yield();
                     token.ThrowIfCancellationRequested();
-                    var target = ConvertOne(item.FullPath, folder, format, maxWidth, maxHeight);
+                    // Decode and encode on a dedicated STA thread so the window, Cancel and Close stay responsive.
+                    var target = await ConvertOnStaThreadAsync(() => ConvertOne(item.FullPath, folder, format, maxWidth, maxHeight), token).ConfigureAwait(true);
                     item.SetStatus("Done", Res("PaperBrush"), target);
                     done++;
                 }
@@ -414,7 +414,7 @@ public partial class BatchImageWindow : Window
                     break;
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException
-                    or ArgumentException or System.Runtime.InteropServices.COMException or OutOfMemoryException or FormatException)
+                    or ArgumentException or System.Runtime.InteropServices.COMException or OutOfMemoryException or FormatException or TimeoutException)
                 {
                     item.SetStatus("Failed", Res("ErrorBrush"), ex.Message);
                     failed++;
@@ -459,6 +459,32 @@ public partial class BatchImageWindow : Window
                 Close();
             }
         }
+    }
+
+    /// <summary>Runs one image conversion on a background STA thread; WPF imaging needs STA.</summary>
+    private static Task<string> ConvertOnStaThreadAsync(Func<string> work, CancellationToken token)
+    {
+        var completion = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var thread = new System.Threading.Thread(() =>
+        {
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                completion.TrySetResult(work());
+            }
+            catch (OperationCanceledException ex)
+            {
+                completion.TrySetCanceled(ex.CancellationToken);
+            }
+            catch (Exception ex)
+            {
+                completion.TrySetException(ex);
+            }
+        });
+        thread.SetApartmentState(System.Threading.ApartmentState.STA);
+        thread.IsBackground = true;
+        thread.Start();
+        return completion.Task;
     }
 
     /// <summary>Converts one image and returns the output path.</summary>

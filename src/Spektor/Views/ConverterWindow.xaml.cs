@@ -1447,26 +1447,6 @@ public partial class ConverterWindow : Window
             }
         }
 
-        if (replace && BeforeReplaceAsync is not null)
-        {
-            bool proceed;
-            try
-            {
-                proceed = await BeforeReplaceAsync().ConfigureAwait(true);
-            }
-            catch (Exception ex) when (ex is IOException or TimeoutException or InvalidOperationException or ObjectDisposedException)
-            {
-                ShowError("Playback could not be stopped for the replace: " + ex.Message);
-                return;
-            }
-
-            if (!proceed)
-            {
-                ShowError("Replace original was cancelled. No file was changed.");
-                return;
-            }
-        }
-
         var sourceWidth = _probe?.VideoWidth is > 0 ? _probe.VideoWidth.Value : 0;
         var sourceHeight = _probe?.VideoHeight is > 0 ? _probe.VideoHeight.Value : 0;
 
@@ -1755,7 +1735,18 @@ public partial class ConverterWindow : Window
         StatusText.Text = job.ExportingStatus;
 
         var progress = new Progress<ConversionProgress>(UpdateProgress);
-        await VideoConverter.RunAsync(plan, binaries.FfmpegPath!, progress, token).ConfigureAwait(true);
+        Func<CancellationToken, Task<bool>>? beforeReplace = null;
+        if (job.Replace && BeforeReplaceAsync is not null)
+        {
+            // VideoConverter runs on thread-pool continuations; the callback touches UI and needs the dispatcher.
+            beforeReplace = async _ =>
+            {
+                var operation = Dispatcher.InvokeAsync(BeforeReplaceAsync);
+                return await (await operation.Task.ConfigureAwait(false)).ConfigureAwait(false);
+            };
+        }
+
+        await VideoConverter.RunAsync(plan, binaries.FfmpegPath!, progress, token, beforeReplace).ConfigureAwait(true);
         return plan;
     }
 
