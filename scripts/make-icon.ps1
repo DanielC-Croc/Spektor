@@ -9,7 +9,8 @@ function New-SpektorPng([int]$size) {
     $bmp = New-Object System.Drawing.Bitmap $size, $size
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-    $g.Clear([System.Drawing.Color]::FromArgb(255, 11, 12, 14))
+    # Transparent corners: only the rounded card is visible on any taskbar or background color.
+    $g.Clear([System.Drawing.Color]::Transparent)
 
     $pad = [single]($size * 0.07)
     $side = [single]($size - 2 * $pad)
