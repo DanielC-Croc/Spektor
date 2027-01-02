@@ -2857,9 +2857,13 @@ public partial class MainWindow : Window
         SkipForwardButton.ToolTip = $"Forward {_skipSeconds} {unit} (Right)";
     }
 
-    /// <summary>True only while the held last frame is visible and the Replay button belongs over it.</summary>
+    /// <summary>
+    /// True only while the held last frame is visible, the player is the active window and the
+    /// Replay button belongs over it. An inactive overlay window would sit above the window in use
+    /// and take its clicks, so the button shows again only when the player is activated.
+    /// </summary>
     private bool CanShowReplayOverlay =>
-        !_editorActive && !_isClosing && IsLoaded && WindowState != WindowState.Minimized &&
+        !_editorActive && !_isClosing && IsLoaded && IsActive && WindowState != WindowState.Minimized &&
         _session.HasMedia && _session.IsEnded && !_session.IsLoadingMedia &&
         Overlay.Visibility != Visibility.Visible &&
         ViewportContainer.IsVisible && ViewportContainer.ActualWidth >= 4 && ViewportContainer.ActualHeight >= 4;
@@ -3642,13 +3646,10 @@ public partial class MainWindow : Window
             UrlSourcePopup.IsOpen = false;
         }
 
-        // Popups are separate top-level windows: hide them so they do not float over other windows.
-        // Keep the Replay button while the pointer is on it, so a deactivation caused by a press on
-        // the button can never cut the click off.
-        if (_replayOverlay is null || !_replayOverlay.IsMouseOver)
-        {
-            HideReplayPopup();
-        }
+        // The Replay button is a separate top-level window: hide it with the popups so it cannot
+        // float over the window the user switched to. The button starts Replay on the mouse press,
+        // so a press that deactivates the player cannot cut the click off.
+        HideReplayPopup();
 
         if (SkipIndicatorPopup is not null && SkipIndicatorPopup.IsOpen)
         {
@@ -3678,17 +3679,19 @@ public partial class MainWindow : Window
             HideSurfaceWhenOverlayVisible();
         }
 
-        if (_session.HasMedia && _session.IsEnded && _session.IsReplayAvailable)
-        {
-            ShowReplayPopup();
-        }
-
         if (_isFullscreen)
         {
             Topmost = true;
             ShowFullscreenChrome();
         }
 
+        if (_session.HasMedia && _session.IsEnded && _session.IsReplayAvailable)
+        {
+            ShowReplayPopup();
+        }
+
+        // Keep the overlay's Topmost flag in step with the player window.
+        PositionReplayOverlay();
         OnWindowActivatedTools();
     }
 
@@ -3822,6 +3825,7 @@ public partial class MainWindow : Window
         UpdateFullscreenIcon();
         ShowFullscreenChrome();
         Activate();
+        PositionReplayOverlay();
         FocusKeyboardSurface();
     }
 
@@ -3862,6 +3866,7 @@ public partial class MainWindow : Window
             EnterMiniMode();
         }
 
+        PositionReplayOverlay();
         FocusKeyboardSurface();
     }
 
@@ -3992,6 +3997,7 @@ public partial class MainWindow : Window
         UpdatePlayPauseVisuals();
         UpdateMuteVisuals();
         HideMiniOverlay();
+        PositionReplayOverlay();
         FocusKeyboardSurface();
     }
 
@@ -4026,6 +4032,7 @@ public partial class MainWindow : Window
         }
 
         ApplyModeChrome();
+        PositionReplayOverlay();
         FocusKeyboardSurface();
     }
 

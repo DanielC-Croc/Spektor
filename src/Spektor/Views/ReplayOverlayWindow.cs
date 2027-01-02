@@ -60,11 +60,15 @@ internal sealed class ReplayOverlayWindow : Window
             Margin = new Thickness(5, 0, 0, 0)
         };
         button.Content = icon;
-        button.Click += (_, _) => RequestReplay();
-        // WPF can drop Click when the capture changes during the press. The mouse-up on the button
-        // is the second trigger; a second request is harmless because the session ignores Replay
-        // once the end state is left.
-        button.PreviewMouseLeftButtonUp += (_, _) => RequestReplay();
+        // Replay starts on the press, not on the release: the overlay hides as soon as the player
+        // window deactivates, so a click that waits for the release could be lost if the press
+        // changed focus. A repeated press is harmless because the session ignores Replay once the
+        // end state is left.
+        button.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            e.Handled = true;
+            RequestReplay();
+        };
         Content = button;
 
         SourceInitialized += (_, _) =>
